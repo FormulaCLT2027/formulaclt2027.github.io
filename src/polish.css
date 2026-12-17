@@ -419,3 +419,137 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .driver-team-emblem { width: 50px; height: 50px; right: 10px; bottom: 10px; }
   .driver-team-mini { width: 23px; height: 23px; flex-basis: 23px; }
 }
+
+
+/* Fan engagement: public likes, favorites and popularity chart */
+.fan-summary-grid {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 14px; margin: 12px 0 16px;
+}
+.fan-leader-stat .stat-value { font-size: clamp(22px,2.4vw,34px); }
+.fan-chart-panel { margin-top: 14px; }
+.fan-chart-icon {
+  width: 40px; height: 40px; display: grid; place-items: center;
+  color: #ff6975; border: 1px solid rgba(237,41,57,.28);
+  border-radius: 7px; background: rgba(237,41,57,.08);
+}
+.fan-chart-legend {
+  display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 15px;
+  color: #aab2bf; font-size: 8px; font-weight: 900; letter-spacing: 1px;
+}
+.fan-chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.fan-chart-legend i { width: 8px; height: 8px; display: inline-block; border-radius: 2px; }
+.fan-legend-like { background: #ed4050; }
+.fan-legend-favorite { background: #d6b466; }
+.fan-chart { display: grid; gap: 0; }
+.fan-chart-row {
+  display: grid; grid-template-columns: minmax(180px, .8fr) minmax(260px,1.5fr) 62px;
+  align-items: center; gap: 17px; padding: 14px 5px;
+  border-top: 1px solid #2a3240;
+}
+.fan-chart-driver { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.fan-chart-driver>b { color: #818b9a; font: 800 14px 'Barlow Condensed',sans-serif; }
+.fan-chart-avatar {
+  width: 34px; height: 34px; flex: 0 0 34px; overflow: hidden;
+  display: grid; place-items: center; color: #c5cfdd; border-radius: 50%;
+  border: 1px solid #465163; background: linear-gradient(145deg,#303a4a,#171e28);
+}
+.fan-chart-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fan-chart-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #f1f3f6; font-size: 11px; font-weight: 800;
+}
+.fan-chart-name small {
+  display: block; margin-top: 3px; color: #8792a1;
+  font-size: 8px; font-weight: 800; letter-spacing: .8px;
+}
+.fan-chart-bars { display: grid; gap: 8px; }
+.fan-bar-line { display: grid; grid-template-columns: 66px minmax(50px,1fr) 28px; gap: 8px; align-items: center; }
+.fan-bar-line>span { color: #8993a2; font-size: 7px; font-weight: 900; letter-spacing: .6px; }
+.fan-bar-line>b { color: #e8ebf0; font-size: 9px; text-align: right; font-variant-numeric: tabular-nums; }
+.fan-bar-track { height: 7px; overflow: hidden; border-radius: 9px; background: #252d38; }
+.fan-bar-fill { height: 100%; min-width: 0; border-radius: inherit; transition: width .3s ease; }
+.fan-bar-like { background: linear-gradient(90deg,#b91f31,#ff5967); }
+.fan-bar-favorite { background: linear-gradient(90deg,#9e7c3d,#e8ca7c); }
+.fan-chart-total { display: grid; justify-items: end; gap: 2px; }
+.fan-chart-total strong { font: 800 22px 'Barlow Condensed',sans-serif; color: #fff; }
+.fan-chart-total small { color: #8792a1; font-size: 7px; font-weight: 900; letter-spacing: .7px; }
+.fan-drivers-heading { margin-top: 30px; }
+.fan-driver-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(245px,1fr));
+  gap: 14px; margin-top: 13px;
+}
+.fan-driver-card { min-width: 0; padding: 11px; overflow: hidden; }
+.fan-driver-visual {
+  height: 190px; position: relative; overflow: hidden; display: grid; place-items: center;
+  border-radius: 6px; background-image: linear-gradient(145deg,rgba(255,255,255,.08),rgba(4,6,10,.35));
+}
+.fan-driver-visual>img { width: 100%; height: 100%; object-fit: cover; }
+.fan-driver-visual:after {
+  content: ''; position: absolute; inset: 45% 0 0;
+  pointer-events: none; background: linear-gradient(180deg,transparent,rgba(3,5,9,.45));
+}
+.fan-kart-number {
+  position: absolute; z-index: 1; left: 10px; bottom: 10px;
+  padding: 5px 8px; border: 1px solid rgba(255,255,255,.28);
+  border-radius: 4px; color: #fff; background: rgba(7,9,13,.72);
+  font: 900 20px 'Barlow Condensed',sans-serif;
+}
+.fan-team-emblem {
+  position: absolute; z-index: 2; right: 10px; bottom: 10px;
+  width: 43px; height: 43px; display: grid; place-items: center; overflow: hidden;
+  color: #fff; border: 1px solid rgba(255,255,255,.8); border-radius: 50%;
+  background: rgba(10,13,19,.78);
+}
+.fan-team-emblem img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; border-radius: 50%; }
+.fan-driver-info { padding: 14px 3px 3px; min-width: 0; }
+.fan-driver-info h3 {
+  margin: 7px 0 10px; color: #f4f5f7;
+  font: 800 21px/1.1 'Barlow Condensed',sans-serif; overflow-wrap: anywhere;
+}
+.fan-driver-stats {
+  display: flex; flex-wrap: wrap; gap: 9px 13px; padding: 10px 0;
+  border-top: 1px solid #29313d; color: #9da8b7;
+  font-size: 7px; font-weight: 900; letter-spacing: .6px;
+}
+.fan-driver-stats span { display: inline-flex; align-items: center; gap: 5px; }
+.fan-driver-stats svg { color: #d8b76c; }
+.fan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 7px; }
+.fan-action {
+  min-width: 0; min-height: 40px; padding: 7px 8px;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  color: #b9c2cf; border: 1px solid #344050; border-radius: 5px;
+  background: rgba(255,255,255,.025); transition: .16s ease;
+}
+.fan-action strong { color: #f4f5f7; font-size: 11px; font-variant-numeric: tabular-nums; }
+.fan-action span { font-size: 7px; font-weight: 900; letter-spacing: .5px; }
+.fan-action:hover:not(:disabled) { color: white; border-color: #647187; background: rgba(255,255,255,.055); }
+.fan-action:disabled { opacity: .55; cursor: wait; }
+.fan-like-action.is-active { color: #ff6875; border-color: rgba(237,41,57,.55); background: rgba(237,41,57,.10); }
+.fan-favorite-action.is-active { color: #e3c477; border-color: rgba(214,180,102,.48); background: rgba(214,180,102,.09); }
+.fan-privacy-note { margin: 14px 2px 0; max-width: 760px; color: #7f8997; font-size: 9px; line-height: 1.65; }
+.driver-card .fan-actions { margin-top: 10px; }
+@media (max-width: 900px) {
+  .fan-chart-row { grid-template-columns: minmax(140px,.8fr) minmax(190px,1.4fr) 48px; gap: 10px; }
+}
+@media (max-width: 650px) {
+  .fan-summary-grid { grid-template-columns: 1fr 1fr; }
+  .fan-summary-grid .fan-leader-stat { grid-column: 1 / -1; }
+  .fan-chart-row { grid-template-columns: minmax(0,1fr) 46px; gap: 9px; }
+  .fan-chart-driver { grid-column: 1; }
+  .fan-chart-bars { grid-column: 1 / -1; }
+  .fan-chart-total { grid-column: 2; grid-row: 1; }
+  .fan-bar-line { grid-template-columns: 61px minmax(30px,1fr) 23px; }
+  .fan-driver-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .fan-driver-card { padding: 9px; }
+  .fan-driver-visual { height: 160px; }
+  .fan-driver-info h3 { font-size: 18px; }
+  .fan-action { gap: 5px; padding: 7px 5px; }
+  .fan-action span { font-size: 6px; }
+}
+@media (max-width: 430px) {
+  .fan-driver-grid { grid-template-columns: 1fr; }
+  .fan-driver-visual { height: 220px; }
+  .fan-summary-grid { grid-template-columns: 1fr; }
+  .fan-summary-grid .fan-leader-stat { grid-column: auto; }
+}
