@@ -29,6 +29,19 @@ body {
   transform: none;
 }
 .brand-name { font-size: 25px; letter-spacing: .8px; }
+.brand-f1-mark {
+  display: inline-block;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 29px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -2.6px;
+  transform: skewX(-10deg) translateX(-1px);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .18);
+  user-select: none;
+}
 .brand-season { color: #9ba2af; letter-spacing: 2.4px; }
 .season-pill {
   background: linear-gradient(110deg, rgba(237,41,57,.14), rgba(237,41,57,.035));
