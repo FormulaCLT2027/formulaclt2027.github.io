@@ -59,6 +59,39 @@ export type Database = {
           },
         ]
       }
+      fan_comments: {
+        Row: {
+          body: string
+          created_at: string
+          display_name: string
+          driver_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          display_name: string
+          driver_id: string
+          id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          display_name?: string
+          driver_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fan_comments_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rounds: {
         Row: {
           created_at: string
@@ -131,6 +164,21 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      submit_fan_comment: {
+        Args: {
+          p_body: string
+          p_display_name: string
+          p_driver_id: string
+          p_voter_key: string
+        }
+        Returns: {
+          body: string
+          created_at: string
+          display_name: string
+          driver_id: string
+          id: string
+        }[]
+      }
       toggle_driver_fan_vote: {
         Args: { p_driver_id: string; p_reaction: string; p_voter_key: string }
         Returns: boolean
