@@ -1,5 +1,9 @@
 -- Fórmula CLT 2027 — schema inicial
--- Execute este arquivo no SQL Editor do seu projeto Supabase.
+-- Acesso público somente para leitura; todas as gravações exigem admin.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
 
 create table if not exists public.teams (
   id uuid primary key default gen_random_uuid(),
@@ -25,56 +29,89 @@ create table if not exists public.rounds (
   title text not null,
   race_date date,
   venue text,
-  status text not null default 'upcoming' check (status in ('upcoming', 'completed', 'postponed')),
+  status text not null default 'upcoming'
+    check (status in ('upcoming', 'completed', 'postponed')),
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.admin_users (
+create table if not exists private.admin_users (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
 );
 
-create or replace function public.is_admin()
+alter table public.teams enable row level security;
+alter table public.drivers enable row level security;
+alter table public.rounds enable row level security;
+alter table private.admin_users enable row level security;
+
+revoke all on table private.admin_users from public, anon, authenticated;
+
+-- Esta função privilegiada fica fora do schema exposto pela API.
+-- Ela só retorna verdadeiro para um usuário autenticado listado em private.admin_users.
+create or replace function private.is_admin()
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
-  select exists (
-    select 1 from public.admin_users where user_id = auth.uid()
-  );
+  select auth.uid() is not null
+    and exists (
+      select 1
+      from private.admin_users a
+      where a.user_id = (select auth.uid())
+    );
 $$;
 
-revoke all on function public.is_admin() from public;
+revoke all on function private.is_admin() from public, anon, authenticated;
+grant execute on function private.is_admin() to authenticated;
+
+-- RPC público sem privilégios elevados: delega a verificação à função privada.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.is_admin();
+$$;
+
+revoke all on function public.is_admin() from public, anon, authenticated;
 grant execute on function public.is_admin() to authenticated;
 
-alter table public.teams enable row level security;
-alter table public.drivers enable row level security;
-alter table public.rounds enable row level security;
-alter table public.admin_users enable row level security;
-
 drop policy if exists "Public can read teams" on public.teams;
-create policy "Public can read teams" on public.teams for select to anon, authenticated using (true);
+create policy "Public can read teams"
+  on public.teams for select to anon, authenticated
+  using (true);
 drop policy if exists "Admins manage teams" on public.teams;
-create policy "Admins manage teams" on public.teams for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "Admins manage teams"
+  on public.teams for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
 
 drop policy if exists "Public can read drivers" on public.drivers;
-create policy "Public can read drivers" on public.drivers for select to anon, authenticated using (true);
+create policy "Public can read drivers"
+  on public.drivers for select to anon, authenticated
+  using (true);
 drop policy if exists "Admins manage drivers" on public.drivers;
-create policy "Admins manage drivers" on public.drivers for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "Admins manage drivers"
+  on public.drivers for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
 
 drop policy if exists "Public can read rounds" on public.rounds;
-create policy "Public can read rounds" on public.rounds for select to anon, authenticated using (true);
+create policy "Public can read rounds"
+  on public.rounds for select to anon, authenticated
+  using (true);
 drop policy if exists "Admins manage rounds" on public.rounds;
-create policy "Admins manage rounds" on public.rounds for all to authenticated using (public.is_admin()) with check (public.is_admin());
-
-drop policy if exists "Admins can read their own admin grant" on public.admin_users;
-create policy "Admins can read their own admin grant" on public.admin_users for select to authenticated using (user_id = auth.uid());
+create policy "Admins manage rounds"
+  on public.rounds for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
 
 grant select on public.teams, public.drivers, public.rounds to anon, authenticated;
 grant insert, update, delete on public.teams, public.drivers, public.rounds to authenticated;
-grant select on public.admin_users to authenticated;
 
 insert into public.rounds (round_number, title)
 values
