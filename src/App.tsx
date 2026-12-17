@@ -187,6 +187,18 @@ function App() {
     }
   }
 
+  async function updateDriverStat(id: string, field: 'points' | 'wins', rawValue: string) {
+    if (!supabase) return
+    const value = Number(rawValue)
+    if (!Number.isFinite(value) || value < 0) {
+      notify('Informe um número válido, igual ou maior que zero.')
+      return
+    }
+    const { error } = await supabase.from('drivers').update({ [field]: Math.floor(value) }).eq('id', id)
+    if (error) notify('Erro ao atualizar classificação: ' + error.message)
+    else { await loadData(); notify(field === 'points' ? 'Pontuação atualizada.' : 'Vitórias atualizadas.') }
+  }
+
   async function removeDriver(id: string) {
     if (!supabase || !window.confirm('Remover este piloto do cadastro?')) return
     const { error } = await supabase.from('drivers').update({ active: false }).eq('id', id)
@@ -294,7 +306,7 @@ function App() {
                 <article className="panel standings-panel">
                   <div className="panel-header"><div><div className="section-kicker">DISPUTA PELO TÍTULO</div><h3>CLASSIFICAÇÃO <span>DE PILOTOS</span></h3></div><button className="view-all" onClick={() => navigate('standings')}>VER GERAL <ArrowUpRight size={15} /></button></div>
                   <div className="table-wrap"><table><thead><tr><th>POS.</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PTS.</th></tr></thead><tbody>
-                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><div className="driver-cell"><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}
+                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><div className="driver-cell"><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
                     {sortedDrivers.length === 0 && <tr><td colSpan={5} className="empty-cell">Ainda não há pilotos cadastrados.</td></tr>}
                   </tbody></table></div>
                   <div className="panel-note"><Activity size={14} /> Pontuação informada pela organização do campeonato.</div>
