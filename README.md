@@ -56,3 +56,10 @@ A pontuação aparece no ranking, mas o cálculo automático de resultados ainda
 
 ## Segurança
 A chave `sb_publishable_...` pode estar no frontend quando RLS está corretamente configurado. Nunca coloque a chave `service_role`, uma chave `sb_secret_...`, senhas ou tokens privados no código do site.
+
+
+## Participação da torcida
+
+A aba **Torcida** permite curtir e favoritar pilotos e publicar comentários associados a um piloto. Os comentários públicos exibem o nome informado pelo visitante, são limitados a 400 caracteres e têm intervalo mínimo de 30 segundos por identificador de navegador. A validação exige formato de nome e sobrenome, rejeita números e termos genéricos, mas não confirma a identidade civil do visitante. A administração pode excluir comentários pela própria aba.
+
+A migração \`supabase/006_fan_comments.sql\` cria a estrutura de comentários, limites de publicação e as permissões RLS. A tabela de limites e os identificadores dos visitantes ficam no schema privado; o público tem leitura dos comentários e publica somente pela função RPC validada.
