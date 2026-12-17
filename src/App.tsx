@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap, ImagePlus, UserRound, Heart, Star, ThumbsUp, BarChart3
+  Users, X, Zap, ImagePlus, UserRound, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -46,6 +46,50 @@ type FanStats = {
 
 const EMPTY_FAN_STATS: FanStats = { likes: 0, favorites: 0, viewerLiked: false, viewerFavorited: false }
 
+type FanComment = {
+  id: string
+  driver_id: string
+  display_name: string
+  body: string
+  created_at: string
+}
+
+const RESERVED_FAN_NAME_WORDS = new Set([
+  'teste', 'test', 'anonimo', 'anonima', 'anonymous', 'torcida',
+  'torcedor', 'torcedora', 'visitante', 'usuario', 'admin',
+  'administrador', 'administradora', 'name', 'nome', 'semnome',
+  'apelido', 'fan', 'fa', 'user', 'guest', 'bot', 'robot',
+  'qwerty', 'asdf', 'kkkk', 'hahaha', 'haha', 'lol', 'abc',
+  'abcdef', '123'
+])
+
+function normalizeFanDisplayName(value: string) {
+  return value.trim().replace(/\s+/g, ' ')
+}
+
+function validateFanDisplayName(value: string) {
+  const normalized = normalizeFanDisplayName(value)
+  if (normalized.length < 4 || normalized.length > 60) {
+    return 'Informe seu nome e sobrenome (de 4 a 60 caracteres).'
+  }
+  if (!/^\p{L}[\p{L}'’\-]{1,}(?: \p{L}[\p{L}'’\-]{1,})+$/u.test(normalized)) {
+    return 'Use nome e sobrenome, somente com letras. Números e palavras soltas não são aceitos.'
+  }
+  const words = normalized.toLocaleLowerCase('pt-BR')
+    .normalize('NFD').replace(/\p{Diacritic}/gu, '').split(' ')
+  if (words.some(word => RESERVED_FAN_NAME_WORDS.has(word))) {
+    return 'Digite seu nome e sobrenome, não apelidos ou palavras genéricas.'
+  }
+  return ''
+}
+
+function formatFanCommentDate(value: string) {
+  return new Date(value).toLocaleString('pt-BR', {
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+  })
+}
+
+
 function App() {
   const [activePage, setActivePage] = useState<Page>('overview')
   const [peopleTab, setPeopleTab] = useState<'drivers' | 'teams'>('drivers')
@@ -67,6 +111,13 @@ function App() {
   const [fanVoterKey, setFanVoterKey] = useState<string | null>(null)
   const [fanStats, setFanStats] = useState<Record<string, FanStats>>({})
   const [fanVotingKey, setFanVotingKey] = useState<string | null>(null)
+  const [fanComments, setFanComments] = useState<FanComment[]>([])
+  const [commentDisplayName, setCommentDisplayName] = useState('')
+  const [commentBody, setCommentBody] = useState('')
+  const [commentDriverId, setCommentDriverId] = useState('')
+  const [commentFilterDriverId, setCommentFilterDriverId] = useState('all')
+  const [commentSubmitting, setCommentSubmitting] = useState(false)
+  const [commentError, setCommentError] = useState('')
 
   const [teamName, setTeamName] = useState('')
   const [teamColor, setTeamColor] = useState('#e52d3b')
@@ -101,6 +152,20 @@ function App() {
     setLoading(false)
   }, [])
 
+  const loadFanComments = useCallback(async () => {
+    if (!supabase) return
+    const { data, error } = await supabase
+      .from('fan_comments')
+      .select('id, driver_id, display_name, body, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    if (error) {
+      setCommentError('Não foi possível carregar os comentários: ' + error.message)
+      return
+    }
+    setFanComments((data || []) as FanComment[])
+  }, [])
+
   const loadFanStats = useCallback(async () => {
     if (!supabase || !fanVoterKey) return
     const { data, error } = await supabase.rpc('get_driver_fan_stats', { p_voter_key: fanVoterKey })
@@ -123,6 +188,8 @@ function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return
     const storageKey = 'formula-clt-fan-voter-v1'
+    const savedName = window.localStorage.getItem('formula-clt-fan-display-name-v1')
+    if (savedName) setCommentDisplayName(savedName)
     const saved = window.localStorage.getItem(storageKey)
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     if (saved && uuidPattern.test(saved)) {
@@ -144,10 +211,17 @@ function App() {
   }, [fanVoterKey, loadFanStats])
 
   useEffect(() => {
+    if (activePage === 'fans') loadFanComments()
+  }, [activePage, loadFanComments])
+
+  useEffect(() => {
     if (activePage !== 'fans' || !fanVoterKey) return
-    const refreshId = window.setInterval(() => { loadFanStats() }, 30000)
+    const refreshId = window.setInterval(() => {
+      loadFanStats()
+      loadFanComments()
+    }, 30000)
     return () => window.clearInterval(refreshId)
-  }, [activePage, fanVoterKey, loadFanStats])
+  }, [activePage, fanVoterKey, loadFanStats, loadFanComments])
 
   useEffect(() => {
     loadData()
@@ -188,6 +262,12 @@ function App() {
   const totalFanLikes = fanLeaderboard.reduce((total, item) => total + item.stats.likes, 0)
   const totalFanFavorites = fanLeaderboard.reduce((total, item) => total + item.stats.favorites, 0)
   const fanLeader = fanLeaderboard[0]
+  const visibleFanComments = useMemo(
+    () => commentFilterDriverId === 'all'
+      ? fanComments
+      : fanComments.filter(comment => comment.driver_id === commentFilterDriverId),
+    [fanComments, commentFilterDriverId],
+  )
 
   function notify(message: string) {
     setToast(message)
@@ -241,6 +321,64 @@ function App() {
         : (reaction === 'like' ? 'Curtida removida.' : 'Piloto removido dos seus favoritos.'))
     }
     setFanVotingKey(null)
+  }
+
+  async function submitFanComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setCommentError('')
+
+    if (!supabase || !fanVoterKey) {
+      setCommentError('A participação da torcida não está disponível no momento.')
+      return
+    }
+
+    const normalizedName = normalizeFanDisplayName(commentDisplayName)
+    const nameError = validateFanDisplayName(normalizedName)
+    if (nameError) {
+      setCommentError(nameError)
+      return
+    }
+
+    const driverId = commentDriverId || drivers[0]?.id || ''
+    if (!driverId) {
+      setCommentError('Ainda não há pilotos cadastrados para receber comentários.')
+      return
+    }
+
+    const body = commentBody.trim()
+    if (body.length < 4 || body.length > 400) {
+      setCommentError('O comentário deve ter entre 4 e 400 caracteres.')
+      return
+    }
+
+    setCommentSubmitting(true)
+    const { error } = await supabase.rpc('submit_fan_comment', {
+      p_driver_id: driverId,
+      p_voter_key: fanVoterKey,
+      p_display_name: normalizedName,
+      p_body: body,
+    })
+    if (error) {
+      setCommentError(error.message)
+    } else {
+      setCommentDisplayName(normalizedName)
+      window.localStorage.setItem('formula-clt-fan-display-name-v1', normalizedName)
+      setCommentBody('')
+      await loadFanComments()
+      notify('Comentário publicado na torcida!')
+    }
+    setCommentSubmitting(false)
+  }
+
+  async function deleteFanComment(commentId: string) {
+    if (!supabase || !isAdmin) return
+    if (!window.confirm('Excluir este comentário da torcida?')) return
+    const { error } = await supabase.from('fan_comments').delete().eq('id', commentId)
+    if (error) notify('Não foi possível excluir o comentário: ' + error.message)
+    else {
+      await loadFanComments()
+      notify('Comentário removido.')
+    }
   }
 
   async function handleLogout() {
@@ -729,7 +867,109 @@ function App() {
                 })}
                 {fanLeaderboard.length === 0 && <div className="panel empty-state">Assim que os pilotos forem cadastrados, a torcida poderá participar por aqui.</div>}
               </section>
-              <p className="fan-privacy-note">A participação não exige cadastro. Seu voto fica associado a um identificador aleatório salvo neste navegador. A contagem é compartilhada com todos os visitantes; trocar de navegador ou limpar os dados do site cria uma nova identificação.</p>
+
+              <section className="fan-comments-section">
+                <div className="section-heading fan-comments-heading">
+                  <div><div className="section-kicker">OPINIÃO DAS ARQUIBANCADAS</div><h2>COMENTÁRIOS DA TORCIDA</h2></div>
+                  <div className="updated"><MessageSquare size={13} /> {fanComments.length} PUBLICAÇÕES</div>
+                </div>
+                <div className="fan-comments-layout">
+                  <article className="panel fan-comment-form-panel">
+                    <div className="panel-header">
+                      <div><div className="section-kicker">DEIXE SUA MARCA</div><h3>FALE SOBRE <span>UM PILOTO</span></h3></div>
+                      <Send size={18} />
+                    </div>
+                    <form className="fan-comment-form" onSubmit={submitFanComment}>
+                      <label>
+                        SEU NOME E SOBRENOME
+                        <input
+                          type="text"
+                          autoComplete="name"
+                          value={commentDisplayName}
+                          onChange={event => { setCommentDisplayName(event.target.value); setCommentError('') }}
+                          placeholder="Ex.: Pedro Henrique"
+                          maxLength={60}
+                          required
+                        />
+                      </label>
+                      <small className="fan-field-hint">Precisamos de nome e sobrenome. Não aceitamos números, apelidos genéricos ou palavras aleatórias.</small>
+                      <label>
+                        PILOTO
+                        <select
+                          value={commentDriverId || drivers[0]?.id || ''}
+                          onChange={event => setCommentDriverId(event.target.value)}
+                          required
+                        >
+                          {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · #{driver.kart_number}</option>)}
+                        </select>
+                      </label>
+                      <label>
+                        SEU COMENTÁRIO
+                        <textarea
+                          value={commentBody}
+                          onChange={event => { setCommentBody(event.target.value); setCommentError('') }}
+                          placeholder="O que você está achando da temporada ou desse piloto?"
+                          rows={5}
+                          maxLength={400}
+                          required
+                        />
+                      </label>
+                      <div className="fan-comment-form-bottom">
+                        <span>{commentBody.length}/400 caracteres</span>
+                        <button className="primary-btn" type="submit" disabled={commentSubmitting || !drivers.length}>
+                          <Send size={14} /> {commentSubmitting ? 'PUBLICANDO...' : 'PUBLICAR COMENTÁRIO'}
+                        </button>
+                      </div>
+                      {commentError && <div className="fan-comment-error" role="alert">{commentError}</div>}
+                    </form>
+                    <div className="fan-comment-rule"><Shield size={13} /> Um comentário a cada 30 segundos por navegador. A administração pode remover publicações inadequadas.</div>
+                  </article>
+
+                  <article className="panel fan-comment-feed-panel">
+                    <div className="fan-comment-feed-head">
+                      <div><div className="section-kicker">MURAL DA COMUNIDADE</div><h3>ÚLTIMAS <span>OPINIÕES</span></h3></div>
+                      <select
+                        aria-label="Filtrar comentários por piloto"
+                        value={commentFilterDriverId}
+                        onChange={event => setCommentFilterDriverId(event.target.value)}
+                      >
+                        <option value="all">Todos os pilotos</option>
+                        {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}
+                      </select>
+                    </div>
+                    <div className="fan-comment-feed">
+                      {visibleFanComments.map(comment => {
+                        const commentedDriver = drivers.find(driver => driver.id === comment.driver_id)
+                        return (
+                          <article className="fan-comment-item" key={comment.id}>
+                            <div className="fan-comment-topline">
+                              <div className="fan-comment-author">
+                                <strong>{comment.display_name}</strong>
+                                <span>comentou sobre <b>{commentedDriver?.full_name || 'piloto'}</b></span>
+                              </div>
+                              <div className="fan-comment-actions">
+                                <time dateTime={comment.created_at}>{formatFanCommentDate(comment.created_at)}</time>
+                                {isAdmin && <button className="fan-comment-delete" onClick={() => deleteFanComment(comment.id)} title="Excluir comentário" aria-label="Excluir comentário"><Trash2 size={14} /></button>}
+                              </div>
+                            </div>
+                            <p>{comment.body}</p>
+                          </article>
+                        )
+                      })}
+                      {visibleFanComments.length === 0 && (
+                        <div className="fan-comment-empty">
+                          <MessageSquare size={24} />
+                          <strong>Nenhum comentário por aqui ainda.</strong>
+                          <span>Seja o primeiro a compartilhar sua opinião com a torcida!</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="panel-note"><MessageSquare size={14} /> Os comentários são públicos e aparecem para todos os visitantes.</div>
+                  </article>
+                </div>
+              </section>
+
+              <p className="fan-privacy-note">A participação não exige cadastro. Curtidas, favoritos e comentários ficam associados a um identificador aleatório salvo neste navegador. O nome exibido é informado pelo visitante e não tem verificação de identidade civil. Trocar de navegador ou limpar os dados do site cria uma nova identificação.</p>
             </>
           )}
 
