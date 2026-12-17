@@ -144,6 +144,12 @@ function App() {
   }, [fanVoterKey, loadFanStats])
 
   useEffect(() => {
+    if (activePage !== 'fans' || !fanVoterKey) return
+    const refreshId = window.setInterval(() => { loadFanStats() }, 30000)
+    return () => window.clearInterval(refreshId)
+  }, [activePage, fanVoterKey, loadFanStats])
+
+  useEffect(() => {
     loadData()
     if (!supabase) return
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ? { id: data.session.user.id, email: data.session.user.email } : null))
