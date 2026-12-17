@@ -194,7 +194,8 @@ function App() {
       notify('Informe um número válido, igual ou maior que zero.')
       return
     }
-    const { error } = await supabase.from('drivers').update({ [field]: Math.floor(value) }).eq('id', id)
+    const updates = field === 'points' ? { points: Math.floor(value) } : { wins: Math.floor(value) }
+    const { error } = await supabase.from('drivers').update(updates).eq('id', id)
     if (error) notify('Erro ao atualizar classificação: ' + error.message)
     else { await loadData(); notify(field === 'points' ? 'Pontuação atualizada.' : 'Vitórias atualizadas.') }
   }
