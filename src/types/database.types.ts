@@ -120,7 +120,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_driver_fan_stats: {
+        Args: { p_voter_key: string }
+        Returns: {
+          driver_id: string
+          favorites: number
+          likes: number
+          viewer_favorited: boolean
+          viewer_liked: boolean
+        }[]
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      toggle_driver_fan_vote: {
+        Args: { p_driver_id: string; p_reaction: string; p_voter_key: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
