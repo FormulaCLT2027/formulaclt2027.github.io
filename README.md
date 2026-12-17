@@ -20,6 +20,7 @@ O projeto já está ligado ao Supabase da Fórmula CLT. A URL e a chave **publis
 As migrações aplicadas estão versionadas em `supabase/`:
 - `001_formulaclt_cloud.sql`: tabelas, RLS inicial, função de autorização e 12 etapas.
 - `002_split_admin_write_policies.sql`: separa a leitura pública das operações administrativas.
+- `003_team_brand_assets.sql`: adiciona imagens das escuderias e armazenamento público com envio protegido para administradores.
 
 ## Primeiro administrador
 1. No Supabase, abra Authentication → Users.
@@ -41,7 +42,9 @@ Apenas usuários listados em `private.admin_users` podem inserir, alterar ou rem
 Endereço: https://bolelliph-star.github.io/Formula-CLT-2027/
 
 ## Modelo de dados
-- `public.teams`: equipes e cor de identificação.
+- `public.teams`: equipes, cor de identificação e URL da imagem da escuderia.
+
+Na aba **Equipes**, o administrador pode enviar ou trocar a imagem de cada escuderia (PNG, JPG ou WEBP, até 5 MB). As imagens ficam no Supabase Storage e aparecem publicamente nos cartões das equipes.
 - `public.drivers`: pilotos, número de kart, equipe, pontos e vitórias.
 - `public.rounds`: as 12 etapas, com data, local e situação.
 - `private.admin_users`: UUIDs dos usuários autorizados a administrar; não é exposta ao Data API público.
