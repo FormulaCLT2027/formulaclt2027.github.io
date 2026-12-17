@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap, ImagePlus
+  Users, X, Zap, ImagePlus, UserRound
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -14,6 +14,7 @@ type Driver = {
   points: number
   wins: number
   active: boolean
+  photo_url: string | null
 }
 type Team = { id: string; name: string; color: string; image_url: string | null }
 type Round = {
@@ -52,6 +53,7 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [saving, setSaving] = useState(false)
   const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null)
+  const [uploadingDriverId, setUploadingDriverId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
 
   const [teamName, setTeamName] = useState('')
@@ -269,6 +271,59 @@ function App() {
     setUploadingTeamId(null)
   }
 
+  async function uploadDriverPhoto(driverId: string, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !isAdmin) return
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      notify('Use uma foto PNG, JPG ou WEBP.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('A foto deve ter no máximo 5 MB.')
+      return
+    }
+
+    const extensionByType: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+    }
+    const filePath = driverId + '/' + Date.now() + '.' + extensionByType[file.type]
+    setUploadingDriverId(driverId)
+
+    const { error: uploadError } = await supabase.storage
+      .from('driver-photos')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      })
+
+    if (uploadError) {
+      notify('Não foi possível enviar a foto: ' + uploadError.message)
+      setUploadingDriverId(null)
+      return
+    }
+
+    const { data } = supabase.storage.from('driver-photos').getPublicUrl(filePath)
+    const { error: updateError } = await supabase
+      .from('drivers')
+      .update({ photo_url: data.publicUrl })
+      .eq('id', driverId)
+
+    if (updateError) {
+      await supabase.storage.from('driver-photos').remove([filePath])
+      notify('A foto foi enviada, mas não foi possível vinculá-la ao piloto.')
+    } else {
+      await loadData()
+      notify('Foto do piloto atualizada.')
+    }
+    setUploadingDriverId(null)
+  }
+
   async function saveRound(round: Round) {
     if (!supabase) return
     const { error } = await supabase.from('rounds').update({
@@ -362,7 +417,7 @@ function App() {
                 <article className="panel standings-panel">
                   <div className="panel-header"><div><div className="section-kicker">DISPUTA PELO TÍTULO</div><h3>CLASSIFICAÇÃO <span>DE PILOTOS</span></h3></div><button className="view-all" onClick={() => navigate('standings')}>VER GERAL <ArrowUpRight size={15} /></button></div>
                   <div className="table-wrap"><table><thead><tr><th>POS.</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PTS.</th></tr></thead><tbody>
-                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><div className="driver-cell"><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
+                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><div className="driver-cell"><span className="driver-photo-mini">{driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={13} />}</span><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
                     {sortedDrivers.length === 0 && <tr><td colSpan={5} className="empty-cell">Ainda não há pilotos cadastrados.</td></tr>}
                   </tbody></table></div>
                   <div className="panel-note"><Activity size={14} /> Pontuação informada pela organização do campeonato.</div>
@@ -382,7 +437,7 @@ function App() {
               <PageHeading kicker="DISPUTA PELO TÍTULO" title="CLASSIFICAÇÃO" description="Acompanhe a pontuação dos pilotos na temporada 2027." />
               <section className="panel full-panel">
                 <div className="panel-header"><div><div className="section-kicker">RANKING OFICIAL</div><h3>PILOTOS <span>2027</span></h3></div><div className="round-badge">{drivers.length} PILOTOS</div></div>
-                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><div className="driver-cell"><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
+                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><div className="driver-cell"><span className="driver-photo-mini">{driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={13} />}</span><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
                 <div className="panel-note"><Activity size={14} /> Os critérios oficiais de pontuação serão aplicados após a confirmação do regulamento.</div>
               </section>
             </>
@@ -394,7 +449,45 @@ function App() {
               <div className="tab-row"><button className={peopleTab === 'drivers' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('drivers')}> <Users size={15} /> PILOTOS ({drivers.length})</button><button className={peopleTab === 'teams' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('teams')}><Flag size={15} /> EQUIPES ({teams.length})</button></div>
               {isAdmin && peopleTab === 'drivers' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>PILOTO</span></h3></div><Plus size={19} /></div><form className="inline-form" onSubmit={addDriver}><label>Nome do piloto<input value={driverName} onChange={event => setDriverName(event.target.value)} placeholder="Nome completo" required /></label><label>Número do kart<input value={kartNumber} onChange={event => setKartNumber(event.target.value)} placeholder="Ex.: 27" required /></label><label>Equipe<select value={driverTeam} onChange={event => setDriverTeam(event.target.value)}><option value="">Sem equipe</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
               {isAdmin && peopleTab === 'teams' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>EQUIPE</span></h3></div><Plus size={19} /></div><form className="inline-form team-form" onSubmit={addTeam}><label>Nome da equipe<input value={teamName} onChange={event => setTeamName(event.target.value)} placeholder="Nome da equipe" required /></label><label>Cor de identificação<input className="color-input" type="color" value={teamColor} onChange={event => setTeamColor(event.target.value)} /></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
-              {peopleTab === 'drivers' ? <section className="panel full-panel"><div className="panel-header"><div><div className="section-kicker">PARTICIPANTES</div><h3>LISTA DE <span>PILOTOS</span></h3></div></div><div className="table-wrap"><table><thead><tr><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>PONTOS</th><th>STATUS</th>{isAdmin && <th />}</tr></thead><tbody>{drivers.map(driver => <tr key={driver.id}><td className="number-cell">{driver.kart_number}</td><td className="driver-cell">{driver.full_name}</td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="points-cell">{driver.points}</td><td><span className="status-pill status-active">ATIVO</span></td>{isAdmin && <td><button className="icon-button danger" onClick={() => removeDriver(driver.id)} title="Remover piloto"><Trash2 size={15} /></button></td>}</tr>)}{drivers.length === 0 && <tr><td colSpan={isAdmin ? 6 : 5} className="empty-cell">Nenhum piloto cadastrado ainda.</td></tr>}</tbody></table></div></section>
+              {peopleTab === 'drivers' ? (
+                <section className="driver-grid">
+                  {drivers.map(driver => {
+                    const team = teams.find(item => item.id === driver.team_id)
+                    return (
+                      <article className="panel driver-card" key={driver.id}>
+                        <div className="driver-card-photo" style={{ background: team?.color || '#222936' }}>
+                          {driver.photo_url
+                            ? <img src={driver.photo_url} alt={'Foto de ' + driver.full_name} loading="lazy" />
+                            : <div className="driver-photo-placeholder"><UserRound size={42} /><span>FOTO DO PILOTO</span></div>}
+                          <div className="driver-card-number">#{driver.kart_number}</div>
+                        </div>
+                        <div className="driver-card-info">
+                          <div className="driver-team-label"><span style={{ background: team?.color || '#697386' }} />{team?.name || 'SEM EQUIPE'}</div>
+                          <h3>{driver.full_name}</h3>
+                          <div className="driver-card-stats">
+                            <span><Trophy size={13} /> {driver.points} PTS</span>
+                            <span><Flag size={13} /> {driver.wins} VITÓRIAS</span>
+                          </div>
+                          {isAdmin && (
+                            <label className="driver-image-upload">
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={event => uploadDriverPhoto(driver.id, event)}
+                                disabled={uploadingDriverId === driver.id}
+                              />
+                              <ImagePlus size={14} />
+                              {uploadingDriverId === driver.id ? 'ENVIANDO FOTO...' : driver.photo_url ? 'TROCAR FOTO DO PILOTO' : 'ADICIONAR FOTO DO PILOTO'}
+                            </label>
+                          )}
+                        </div>
+                        {isAdmin && <button className="icon-button danger" onClick={() => removeDriver(driver.id)} title="Remover piloto"><Trash2 size={15} /></button>}
+                      </article>
+                    )
+                  })}
+                  {drivers.length === 0 && <div className="panel empty-state">Nenhum piloto cadastrado ainda.</div>}
+                </section>
+              )
                 : <section className="team-grid">{teams.map(team => (
                     <article className="panel team-card" key={team.id}>
                       <div className="team-emblem" style={{ background: team.color }}>
