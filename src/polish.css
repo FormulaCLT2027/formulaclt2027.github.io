@@ -553,3 +553,102 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .fan-summary-grid { grid-template-columns: 1fr; }
   .fan-summary-grid .fan-leader-stat { grid-column: auto; }
 }
+
+
+/* Public fan comments and identification form */
+.fan-comments-section { margin-top: 28px; }
+.fan-comments-heading { margin: 0 0 14px; }
+.fan-comments-heading h2 { font-size: 29px; }
+.fan-comments-heading .updated { gap: 7px; }
+.fan-comments-layout {
+  display: grid; grid-template-columns: minmax(280px,.82fr) minmax(360px,1.18fr);
+  align-items: start; gap: 14px;
+}
+.fan-comment-form-panel, .fan-comment-feed-panel { min-width: 0; }
+.fan-comment-form-panel .panel-header { align-items: center; }
+.fan-comment-form-panel .panel-header>svg { color: #f05b68; }
+.fan-comment-form { display: grid; gap: 11px; }
+.fan-comment-form label {
+  display: grid; gap: 7px; color: #aab3c0;
+  font-size: 8px; font-weight: 900; letter-spacing: 1px;
+}
+.fan-comment-form input, .fan-comment-form select, .fan-comment-form textarea,
+.fan-comment-feed-head select {
+  width: 100%; min-width: 0; color: #f2f4f7;
+  background: #0e1219; border: 1px solid #333d4a; border-radius: 5px;
+  padding: 10px 11px; outline: none; font: 11px Inter,sans-serif;
+}
+.fan-comment-form input, .fan-comment-form select, .fan-comment-feed-head select { height: 39px; }
+.fan-comment-form select, .fan-comment-feed-head select { color-scheme: dark; }
+.fan-comment-form textarea { min-height: 112px; resize: vertical; line-height: 1.6; }
+.fan-comment-form input:focus, .fan-comment-form select:focus, .fan-comment-form textarea:focus,
+.fan-comment-feed-head select:focus {
+  border-color: #e34a58; box-shadow: 0 0 0 3px rgba(237,41,57,.09);
+}
+.fan-comment-form textarea::placeholder, .fan-comment-form input::placeholder { color: #687383; }
+.fan-field-hint { margin-top: -5px; color: #818c9b; font-size: 8px; line-height: 1.5; }
+.fan-comment-form-bottom {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.fan-comment-form-bottom>span { color: #808b99; font-size: 8px; font-variant-numeric: tabular-nums; }
+.fan-comment-form-bottom .primary-btn { min-height: 39px; }
+.fan-comment-error {
+  padding: 10px 11px; border-radius: 5px;
+  color: #ffabb2; border: 1px solid rgba(237,41,57,.35);
+  background: rgba(237,41,57,.08); font-size: 9px; line-height: 1.5;
+}
+.fan-comment-rule {
+  display: flex; align-items: flex-start; gap: 7px; margin-top: 13px;
+  padding-top: 12px; border-top: 1px solid #2a3240;
+  color: #828d9b; font-size: 8px; line-height: 1.55;
+}
+.fan-comment-rule svg { flex: 0 0 auto; color: #d7b66b; }
+.fan-comment-feed-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+}
+.fan-comment-feed-head h3 {
+  margin: 4px 0 0; font: 800 22px 'Barlow Condensed',sans-serif;
+}
+.fan-comment-feed-head h3 span { color: #a2adbb; }
+.fan-comment-feed-head select { width: auto; max-width: 190px; font-size: 9px; }
+.fan-comment-feed { display: grid; max-height: 650px; overflow-y: auto; padding-right: 3px; }
+.fan-comment-item { min-width: 0; padding: 14px 2px; border-top: 1px solid #2a3240; }
+.fan-comment-topline {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.fan-comment-author { display: grid; gap: 4px; min-width: 0; }
+.fan-comment-author strong { color: #f3f5f7; font-size: 11px; overflow-wrap: anywhere; }
+.fan-comment-author span { color: #8c97a6; font-size: 8px; }
+.fan-comment-author span b { color: #e8b7bc; }
+.fan-comment-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.fan-comment-actions time { color: #748090; font-size: 8px; white-space: nowrap; }
+.fan-comment-delete {
+  width: 27px; height: 27px; display: grid; place-items: center;
+  border: 1px solid #414958; border-radius: 4px;
+  color: #a9b1bd; background: rgba(255,255,255,.025);
+}
+.fan-comment-delete:hover { color: #ff929b; border-color: #9b3d48; }
+.fan-comment-item p {
+  margin: 10px 0 0; color: #c4ccd7; font-size: 10px; line-height: 1.7;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.fan-comment-empty {
+  min-height: 180px; display: grid; place-content: center;
+  justify-items: center; gap: 8px; text-align: center;
+  color: #858f9d; padding: 20px;
+}
+.fan-comment-empty svg { color: #d95360; opacity: .8; }
+.fan-comment-empty strong { color: #c4ccd7; font-size: 11px; }
+.fan-comment-empty span { max-width: 260px; font-size: 9px; line-height: 1.5; }
+@media (max-width: 900px) {
+  .fan-comments-layout { grid-template-columns: 1fr; }
+  .fan-comment-feed { max-height: 540px; }
+}
+@media (max-width: 480px) {
+  .fan-comments-heading h2 { font-size: 24px; }
+  .fan-comment-feed-head select { width: 100%; max-width: none; }
+  .fan-comment-topline { gap: 7px; }
+  .fan-comment-actions time { font-size: 7px; }
+  .fan-comment-form-bottom .primary-btn { width: 100%; }
+}
