@@ -21,6 +21,7 @@ export type Database = {
           full_name: string
           id: string
           kart_number: string
+          photo_url: string | null
           points: number
           team_id: string | null
           wins: number
@@ -32,6 +33,7 @@ export type Database = {
           full_name: string
           id?: string
           kart_number: string
+          photo_url?: string | null
           points?: number
           team_id?: string | null
           wins?: number
@@ -42,6 +44,7 @@ export type Database = {
           full_name?: string
           id?: string
           kart_number?: string
+          photo_url?: string | null
           points?: number
           team_id?: string | null
           wins?: number
