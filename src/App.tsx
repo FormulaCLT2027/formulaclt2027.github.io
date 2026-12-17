@@ -356,7 +356,7 @@ function App() {
     <div className="app-shell">
       <aside className={'sidebar ' + (mobileOpen ? 'sidebar-open' : '')}>
         <div className="brand">
-          <div className="brand-mark"><Flag size={23} strokeWidth={2.5} /></div>
+          <div className="brand-mark"><span className="brand-f1-mark" aria-label="F1">F1</span></div>
           <div><div className="brand-name">FÓRMULA <span>CLT</span></div><div className="brand-season">TEMPORADA 2027</div></div>
           <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Fechar menu"><X /></button>
         </div>
