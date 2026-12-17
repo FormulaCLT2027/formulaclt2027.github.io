@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap, ImagePlus, UserRound
+  Users, X, Zap, ImagePlus, UserRound, Heart, Star, ThumbsUp, BarChart3
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -35,7 +35,16 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   status: 'upcoming',
 }))
 
-type Page = 'overview' | 'standings' | 'people' | 'calendar'
+type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans'
+
+type FanStats = {
+  likes: number
+  favorites: number
+  viewerLiked: boolean
+  viewerFavorited: boolean
+}
+
+const EMPTY_FAN_STATS: FanStats = { likes: 0, favorites: 0, viewerLiked: false, viewerFavorited: false }
 
 function App() {
   const [activePage, setActivePage] = useState<Page>('overview')
@@ -55,6 +64,9 @@ function App() {
   const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null)
   const [uploadingDriverId, setUploadingDriverId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
+  const [fanVoterKey, setFanVoterKey] = useState<string | null>(null)
+  const [fanStats, setFanStats] = useState<Record<string, FanStats>>({})
+  const [fanVotingKey, setFanVotingKey] = useState<string | null>(null)
 
   const [teamName, setTeamName] = useState('')
   const [teamColor, setTeamColor] = useState('#e52d3b')
@@ -89,6 +101,48 @@ function App() {
     setLoading(false)
   }, [])
 
+  const loadFanStats = useCallback(async () => {
+    if (!supabase || !fanVoterKey) return
+    const { data, error } = await supabase.rpc('get_driver_fan_stats', { p_voter_key: fanVoterKey })
+    if (error) {
+      setToast('Não foi possível carregar os dados da torcida: ' + error.message)
+      return
+    }
+    const nextStats: Record<string, FanStats> = {}
+    for (const item of data || []) {
+      nextStats[item.driver_id] = {
+        likes: Number(item.likes || 0),
+        favorites: Number(item.favorites || 0),
+        viewerLiked: item.viewer_liked,
+        viewerFavorited: item.viewer_favorited,
+      }
+    }
+    setFanStats(nextStats)
+  }, [fanVoterKey])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const storageKey = 'formula-clt-fan-voter-v1'
+    const saved = window.localStorage.getItem(storageKey)
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if (saved && uuidPattern.test(saved)) {
+      setFanVoterKey(saved)
+      return
+    }
+    const voterKey = typeof window.crypto?.randomUUID === 'function'
+      ? window.crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+          const random = Math.random() * 16 | 0
+          return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
+        })
+    window.localStorage.setItem(storageKey, voterKey)
+    setFanVoterKey(voterKey)
+  }, [])
+
+  useEffect(() => {
+    if (fanVoterKey) loadFanStats()
+  }, [fanVoterKey, loadFanStats])
+
   useEffect(() => {
     loadData()
     if (!supabase) return
@@ -118,6 +172,16 @@ function App() {
   )
   const nextRound = rounds.find(round => round.status === 'upcoming') || rounds.find(round => round.status !== 'completed')
   const leader = sortedDrivers[0]
+  const fanLeaderboard = useMemo(() => [...drivers]
+    .map(driver => ({ driver, stats: fanStats[driver.id] || EMPTY_FAN_STATS }))
+    .sort((a, b) =>
+      (b.stats.likes + b.stats.favorites) - (a.stats.likes + a.stats.favorites) ||
+      b.stats.favorites - a.stats.favorites ||
+      a.driver.full_name.localeCompare(b.driver.full_name)),
+    [drivers, fanStats])
+  const totalFanLikes = fanLeaderboard.reduce((total, item) => total + item.stats.likes, 0)
+  const totalFanFavorites = fanLeaderboard.reduce((total, item) => total + item.stats.favorites, 0)
+  const fanLeader = fanLeaderboard[0]
 
   function notify(message: string) {
     setToast(message)
@@ -148,6 +212,29 @@ function App() {
       }
     }
     setSaving(false)
+  }
+
+  async function toggleFanVote(driverId: string, reaction: 'like' | 'favorite') {
+    if (!supabase || !fanVoterKey) {
+      notify('A participação da torcida ficará disponível quando a conexão com o banco estiver ativa.')
+      return
+    }
+    const voteKey = driverId + ':' + reaction
+    setFanVotingKey(voteKey)
+    const { data, error } = await supabase.rpc('toggle_driver_fan_vote', {
+      p_driver_id: driverId,
+      p_voter_key: fanVoterKey,
+      p_reaction: reaction,
+    })
+    if (error) {
+      notify('Não foi possível registrar sua participação: ' + error.message)
+    } else {
+      await loadFanStats()
+      notify(data
+        ? (reaction === 'like' ? 'Curtida registrada!' : 'Piloto adicionado aos seus favoritos!')
+        : (reaction === 'like' ? 'Curtida removida.' : 'Piloto removido dos seus favoritos.'))
+    }
+    setFanVotingKey(null)
   }
 
   async function handleLogout() {
@@ -350,6 +437,7 @@ function App() {
     { page: 'standings' as Page, label: 'Classificação', icon: Trophy },
     { page: 'people' as Page, label: 'Pilotos & equipes', icon: Users },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
+    { page: 'fans' as Page, label: 'Torcida', icon: Heart },
   ]
 
   return (
@@ -477,6 +565,12 @@ function App() {
                             <span><Trophy size={13} /> {driver.points} PTS</span>
                             <span><Flag size={13} /> {driver.wins} VITÓRIAS</span>
                           </div>
+                          <FanActions
+                            driverId={driver.id}
+                            stats={fanStats[driver.id] || EMPTY_FAN_STATS}
+                            busy={fanVotingKey?.startsWith(driver.id + ':') || false}
+                            onToggle={toggleFanVote}
+                          />
                           {isAdmin && (
                             <label className="driver-image-upload">
                               <input
@@ -526,6 +620,113 @@ function App() {
             </>
           )}
 
+
+          {activePage === 'fans' && (
+            <>
+              <PageHeading kicker="VOZ DAS ARQUIBANCADAS" title="TORCIDA CLT" description="Apoie seus pilotos favoritos, deixe sua curtida e acompanhe quem está conquistando a torcida na temporada 2027." />
+              <section className="fan-summary-grid">
+                <article className="stat-card">
+                  <div className="stat-top"><span>CURTIDAS DA TORCIDA</span><ThumbsUp size={17} /></div>
+                  <div className="stat-value">{totalFanLikes}</div>
+                  <div className="stat-foot">Apoios registrados em todos os pilotos</div>
+                </article>
+                <article className="stat-card">
+                  <div className="stat-top"><span>PILOTOS FAVORITADOS</span><Star size={17} /></div>
+                  <div className="stat-value">{totalFanFavorites}</div>
+                  <div className="stat-foot">Favoritos marcados pela comunidade</div>
+                </article>
+                <article className="stat-card fan-leader-stat">
+                  <div className="stat-top"><span>DESTAQUE DA TORCIDA</span><Heart size={17} /></div>
+                  <div className="stat-value stat-name">{fanLeader && (fanLeader.stats.likes + fanLeader.stats.favorites) > 0 ? fanLeader.driver.full_name : 'A definir'}</div>
+                  <div className="stat-foot">{fanLeader && (fanLeader.stats.likes + fanLeader.stats.favorites) > 0 ? (fanLeader.stats.likes + fanLeader.stats.favorites) + ' manifestações de apoio' : 'Aguardando os primeiros votos'}</div>
+                </article>
+              </section>
+
+              <section className="panel fan-chart-panel">
+                <div className="panel-header">
+                  <div><div className="section-kicker">TERMÔMETRO POPULAR</div><h3>POPULARIDADE <span>DOS PILOTOS</span></h3></div>
+                  <div className="fan-chart-icon"><BarChart3 size={20} /></div>
+                </div>
+                <div className="fan-chart-legend">
+                  <span><i className="fan-legend-like" /> CURTIDAS</span>
+                  <span><i className="fan-legend-favorite" /> FAVORITOS</span>
+                </div>
+                {fanLeaderboard.length > 0 ? (
+                  <div className="fan-chart">
+                    {fanLeaderboard.map(({ driver, stats }, index) => {
+                      const maxValue = Math.max(1, ...fanLeaderboard.map(item => Math.max(item.stats.likes, item.stats.favorites)))
+                      const total = stats.likes + stats.favorites
+                      return (
+                        <div className="fan-chart-row" key={driver.id}>
+                          <div className="fan-chart-driver">
+                            <b>{String(index + 1).padStart(2, '0')}</b>
+                            <span className="fan-chart-avatar">
+                              {driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={15} />}
+                            </span>
+                            <span className="fan-chart-name">{driver.full_name}<small>#{driver.kart_number}</small></span>
+                          </div>
+                          <div className="fan-chart-bars">
+                            <div className="fan-bar-line">
+                              <span>CURTIDAS</span>
+                              <div className="fan-bar-track"><div className="fan-bar-fill fan-bar-like" style={{ width: (stats.likes / maxValue * 100) + '%' }} /></div>
+                              <b>{stats.likes}</b>
+                            </div>
+                            <div className="fan-bar-line">
+                              <span>FAVORITOS</span>
+                              <div className="fan-bar-track"><div className="fan-bar-fill fan-bar-favorite" style={{ width: (stats.favorites / maxValue * 100) + '%' }} /></div>
+                              <b>{stats.favorites}</b>
+                            </div>
+                          </div>
+                          <div className="fan-chart-total"><strong>{total}</strong><small>APOIOS</small></div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : <div className="empty-state">Ainda não há pilotos cadastrados para receber votos.</div>}
+                <div className="panel-note"><Heart size={14} /> O ranking popular é independente da classificação oficial por pontos.</div>
+              </section>
+
+              <section className="section-heading fan-drivers-heading">
+                <div><div className="section-kicker">ESCOLHA SEU FAVORITO</div><h2>APOIE SEU PILOTO</h2></div>
+                <div className="updated"><span /> {fanVotingKey ? 'REGISTRANDO PARTICIPAÇÃO' : 'VOTAÇÃO DA TORCIDA'}</div>
+              </section>
+              <section className="fan-driver-grid">
+                {fanLeaderboard.map(({ driver, stats }) => {
+                  const team = teams.find(item => item.id === driver.team_id)
+                  return (
+                    <article className="panel fan-driver-card" key={driver.id}>
+                      <div className="fan-driver-visual" style={{ background: team?.color || '#222936' }}>
+                        {driver.photo_url
+                          ? <img src={driver.photo_url} alt={'Foto de ' + driver.full_name} loading="lazy" />
+                          : <div className="driver-photo-placeholder"><UserRound size={38} /><span>FOTO DO PILOTO</span></div>}
+                        <span className="fan-kart-number">#{driver.kart_number}</span>
+                        <span className="fan-team-emblem" title={team?.name || 'Sem equipe'}>
+                          {team?.image_url ? <img src={team.image_url} alt="" loading="lazy" /> : <Flag size={16} />}
+                        </span>
+                      </div>
+                      <div className="fan-driver-info">
+                        <div className="driver-team-label"><span style={{ background: team?.color || '#697386' }} />{team?.name || 'SEM EQUIPE'}</div>
+                        <h3>{driver.full_name}</h3>
+                        <div className="fan-driver-stats">
+                          <span><Trophy size={13} /> {driver.points} PTS OFICIAIS</span>
+                          <span><Heart size={13} /> {stats.likes + stats.favorites} APOIOS DA TORCIDA</span>
+                        </div>
+                        <FanActions
+                          driverId={driver.id}
+                          stats={stats}
+                          busy={fanVotingKey?.startsWith(driver.id + ':') || false}
+                          onToggle={toggleFanVote}
+                        />
+                      </div>
+                    </article>
+                  )
+                })}
+                {fanLeaderboard.length === 0 && <div className="panel empty-state">Assim que os pilotos forem cadastrados, a torcida poderá participar por aqui.</div>}
+              </section>
+              <p className="fan-privacy-note">A participação não exige cadastro. Seu voto fica associado a um identificador aleatório salvo neste navegador. A contagem é compartilhada com todos os visitantes; trocar de navegador ou limpar os dados do site cria uma nova identificação.</p>
+            </>
+          )}
+
           {activePage === 'calendar' && (
             <>
               <PageHeading kicker="ROAD TO THE TITLE" title="CALENDÁRIO 2027" description="As 12 etapas da temporada. Datas e locais serão confirmados pela organização." />
@@ -542,6 +743,46 @@ function App() {
 
       {loading && <div className="loading-indicator">CARREGANDO CAMPEONATO...</div>}
       {toast && <div className="toast"><Check size={15} /> {toast}</div>}
+    </div>
+  )
+}
+
+
+function FanActions({
+  driverId,
+  stats,
+  busy,
+  onToggle,
+}: {
+  driverId: string
+  stats: FanStats
+  busy: boolean
+  onToggle: (driverId: string, reaction: 'like' | 'favorite') => void
+}) {
+  return (
+    <div className="fan-actions">
+      <button
+        className={'fan-action fan-like-action ' + (stats.viewerLiked ? 'is-active' : '')}
+        onClick={() => onToggle(driverId, 'like')}
+        disabled={busy}
+        aria-pressed={stats.viewerLiked}
+        title={stats.viewerLiked ? 'Remover curtida' : 'Curtir piloto'}
+      >
+        <ThumbsUp size={15} />
+        <strong>{stats.likes}</strong>
+        <span>{stats.viewerLiked ? 'CURTIDO' : 'CURTIR'}</span>
+      </button>
+      <button
+        className={'fan-action fan-favorite-action ' + (stats.viewerFavorited ? 'is-active' : '')}
+        onClick={() => onToggle(driverId, 'favorite')}
+        disabled={busy}
+        aria-pressed={stats.viewerFavorited}
+        title={stats.viewerFavorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+      >
+        <Star size={15} />
+        <strong>{stats.favorites}</strong>
+        <span>{stats.viewerFavorited ? 'FAVORITO' : 'FAVORITAR'}</span>
+      </button>
     </div>
   )
 }
