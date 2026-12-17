@@ -417,7 +417,7 @@ function App() {
                 <article className="panel standings-panel">
                   <div className="panel-header"><div><div className="section-kicker">DISPUTA PELO TÍTULO</div><h3>CLASSIFICAÇÃO <span>DE PILOTOS</span></h3></div><button className="view-all" onClick={() => navigate('standings')}>VER GERAL <ArrowUpRight size={15} /></button></div>
                   <div className="table-wrap"><table><thead><tr><th>POS.</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PTS.</th></tr></thead><tbody>
-                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><div className="driver-cell"><span className="driver-photo-mini">{driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={13} />}</span><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
+                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
                     {sortedDrivers.length === 0 && <tr><td colSpan={5} className="empty-cell">Ainda não há pilotos cadastrados.</td></tr>}
                   </tbody></table></div>
                   <div className="panel-note"><Activity size={14} /> Pontuação informada pela organização do campeonato.</div>
@@ -437,7 +437,7 @@ function App() {
               <PageHeading kicker="DISPUTA PELO TÍTULO" title="CLASSIFICAÇÃO" description="Acompanhe a pontuação dos pilotos na temporada 2027." />
               <section className="panel full-panel">
                 <div className="panel-header"><div><div className="section-kicker">RANKING OFICIAL</div><h3>PILOTOS <span>2027</span></h3></div><div className="round-badge">{drivers.length} PILOTOS</div></div>
-                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><div className="driver-cell"><span className="driver-photo-mini">{driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={13} />}</span><span className="driver-stripe" style={{ background: teams.find(team => team.id === driver.team_id)?.color || '#777' }} />{driver.full_name}</div></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
+                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
                 <div className="panel-note"><Activity size={14} /> Os critérios oficiais de pontuação serão aplicados após a confirmação do regulamento.</div>
               </section>
             </>
@@ -460,6 +460,15 @@ function App() {
                             ? <img src={driver.photo_url} alt={'Foto de ' + driver.full_name} loading="lazy" />
                             : <div className="driver-photo-placeholder"><UserRound size={42} /><span>FOTO DO PILOTO</span></div>}
                           <div className="driver-card-number">#{driver.kart_number}</div>
+                          <div
+                            className="driver-team-emblem"
+                            title={team?.name || 'Sem equipe'}
+                            style={{ background: team?.color || '#252c38' }}
+                          >
+                            {team?.image_url
+                              ? <img src={team.image_url} alt={'Escuderia ' + team.name} loading="lazy" />
+                              : <Flag size={19} />}
+                          </div>
                         </div>
                         <div className="driver-card-info">
                           <div className="driver-team-label"><span style={{ background: team?.color || '#697386' }} />{team?.name || 'SEM EQUIPE'}</div>
@@ -533,6 +542,28 @@ function App() {
 
       {loading && <div className="loading-indicator">CARREGANDO CAMPEONATO...</div>}
       {toast && <div className="toast"><Check size={15} /> {toast}</div>}
+    </div>
+  )
+}
+
+
+function DriverIdentity({ driver, team }: { driver: Driver; team: Team | undefined }) {
+  return (
+    <div className="driver-cell">
+      <span className="driver-photo-mini">
+        {driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={13} />}
+      </span>
+      <span
+        className="driver-team-mini"
+        title={team?.name || 'Sem equipe'}
+        style={{ background: team?.color || '#252c38' }}
+      >
+        {team?.image_url
+          ? <img src={team.image_url} alt={team.name + ' - escuderia'} loading="lazy" />
+          : <Flag size={12} />}
+      </span>
+      <span className="driver-stripe" style={{ background: team?.color || '#777' }} />
+      <span className="driver-identity-name">{driver.full_name}</span>
     </div>
   )
 }
