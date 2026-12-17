@@ -48,3 +48,7 @@ A pontuação aparece no ranking, mas o cálculo automático de resultados não 
 
 ## Segurança
 A chave pública do Supabase pode ser usada no frontend quando RLS está corretamente configurado. Nunca coloque a chave `service_role`, senhas ou tokens privados no código do site.
+
+
+## Status da publicação
+A publicação é feita automaticamente pela GitHub Action quando há um novo push na branch `main`. Em Settings → Pages, a origem deve estar configurada como **GitHub Actions**.
