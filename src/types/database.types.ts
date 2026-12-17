@@ -92,6 +92,7 @@ export type Database = {
           color: string
           created_at: string
           id: string
+          image_url: string | null
           name: string
         }
         ComputedFields: never
@@ -99,12 +100,14 @@ export type Database = {
           color?: string
           created_at?: string
           id?: string
+          image_url?: string | null
           name: string
         }
         Update: {
           color?: string
           created_at?: string
           id?: string
+          image_url?: string | null
           name?: string
         }
         Relationships: []
