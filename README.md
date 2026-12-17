@@ -25,7 +25,7 @@ Sem as variáveis do Supabase, o site abre em modo de configuração, sem persis
 4. No Supabase, abra Authentication → Users e crie o usuário que será o administrador.
 5. Copie o UUID desse usuário e execute no SQL Editor (substitua pelo UUID real):
    ```sql
-   insert into public.admin_users (user_id)
+   insert into private.admin_users (user_id)
    values ('UUID-DO-USUARIO-ADMIN');
    ```
 6. Qualquer visitante pode consultar os dados públicos. Somente usuários com registro em `admin_users` podem cadastrar, editar ou excluir informações. As políticas RLS do banco fazem essa validação.
