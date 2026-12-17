@@ -272,3 +272,102 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .team-grid { grid-template-columns: 1fr; }
   .team-emblem { height: 185px; }
 }
+
+
+/* Driver portraits and grid cards */
+.driver-cell { gap: 9px; }
+.driver-photo-mini {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  display: inline-grid; place-items: center; overflow: hidden;
+  border-radius: 50%; color: #bdc6d3;
+  background: linear-gradient(145deg,#303947,#1b222d);
+  border: 1px solid #414b5a;
+}
+.driver-photo-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.driver-photo-mini svg { opacity: .8; }
+.driver-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(225px,1fr));
+  gap: 15px;
+  margin-top: 13px;
+}
+.driver-card {
+  min-width: 0; padding: 12px; overflow: hidden;
+  position: relative; transition: transform .18s ease,border-color .18s ease;
+}
+.driver-card:hover { transform: translateY(-3px); border-color: #566273; }
+.driver-card-photo {
+  width: 100%; height: 218px; border-radius: 6px;
+  position: relative; overflow: hidden;
+  display: grid; place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 25%,rgba(255,255,255,.15),transparent 56%),
+    linear-gradient(145deg,#30394a,#161b24);
+}
+.driver-card-photo img {
+  width: 100%; height: 100%; display: block; object-fit: cover;
+}
+.driver-card-photo:after {
+  content: ''; position: absolute; inset: 45% 0 0;
+  background: linear-gradient(180deg,transparent,rgba(4,6,10,.48));
+  pointer-events: none;
+}
+.driver-photo-placeholder {
+  display: grid; place-items: center; gap: 10px;
+  color: rgba(255,255,255,.76); text-align: center;
+  font-size: 9px; font-weight: 900; letter-spacing: 1.5px;
+}
+.driver-photo-placeholder svg { opacity: .8; }
+.driver-card-number {
+  position: absolute; z-index: 1; left: 11px; bottom: 10px;
+  padding: 6px 9px; border: 1px solid rgba(255,255,255,.3);
+  border-radius: 4px; color: white; background: rgba(7,9,13,.72);
+  backdrop-filter: blur(8px);
+  font-family: 'Barlow Condensed',sans-serif; font-size: 22px; font-weight: 900;
+}
+.driver-card-info { padding: 15px 4px 4px; min-width: 0; }
+.driver-team-label {
+  display: flex; align-items: center; gap: 7px;
+  color: #9ca6b4; font-size: 8px; font-weight: 900; letter-spacing: 1.2px;
+}
+.driver-team-label span { width: 7px; height: 7px; border-radius: 2px; }
+.driver-card-info h3 {
+  margin: 7px 0 11px; font-size: 18px; line-height: 1.15;
+  font-family: 'Barlow Condensed',sans-serif; letter-spacing: .2px;
+  overflow-wrap: anywhere;
+}
+.driver-card-stats {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  padding: 10px 0; border-top: 1px solid #2a3240;
+  color: #aeb7c4; font-size: 8px; font-weight: 900; letter-spacing: .6px;
+}
+.driver-card-stats span { display: inline-flex; align-items: center; gap: 5px; }
+.driver-card-stats svg { color: #e0bb6f; }
+.driver-image-upload {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; min-height: 34px; margin-top: 5px; padding: 8px 10px;
+  border: 1px dashed #4b5666; border-radius: 5px;
+  color: #c6cfdb; background: rgba(255,255,255,.025);
+  font-size: 8px; font-weight: 900; letter-spacing: 1px;
+  cursor: pointer; transition: .18s ease;
+}
+.driver-image-upload:hover {
+  color: #fff; border-color: #e34a58; background: rgba(237,41,57,.08);
+}
+.driver-image-upload input { display: none; }
+.driver-card .icon-button {
+  position: absolute; z-index: 2; top: 20px; right: 20px;
+  border-color: rgba(255,255,255,.2); background: rgba(8,10,14,.72);
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 800px) {
+  .driver-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .driver-card { padding: 9px; }
+  .driver-card-photo { height: 185px; }
+  .driver-card-info h3 { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .driver-grid { grid-template-columns: 1fr; }
+  .driver-card-photo { height: 250px; }
+  .driver-photo-mini { width: 27px; height: 27px; flex-basis: 27px; }
+}
