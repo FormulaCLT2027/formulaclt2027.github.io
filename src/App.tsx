@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap
+  Users, X, Zap, ImagePlus
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -15,7 +15,7 @@ type Driver = {
   wins: number
   active: boolean
 }
-type Team = { id: string; name: string; color: string }
+type Team = { id: string; name: string; color: string; image_url: string | null }
 type Round = {
   id: string
   round_number: number
@@ -51,6 +51,7 @@ function App() {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
 
   const [teamName, setTeamName] = useState('')
@@ -214,6 +215,60 @@ function App() {
     else { await loadData(); notify('Equipe removida.') }
   }
 
+  async function uploadTeamImage(teamId: string, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !isAdmin) return
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+    if (!allowedTypes.includes(file.type)) {
+      notify('Use uma imagem PNG, JPG, WEBP ou SVG.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('A imagem deve ter no máximo 5 MB.')
+      return
+    }
+
+    const extensionByType: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+      'image/svg+xml': 'svg',
+    }
+    const filePath = teamId + '/' + Date.now() + '.' + extensionByType[file.type]
+    setUploadingTeamId(teamId)
+
+    const { error: uploadError } = await supabase.storage
+      .from('team-logos')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      })
+
+    if (uploadError) {
+      notify('Não foi possível enviar a imagem: ' + uploadError.message)
+      setUploadingTeamId(null)
+      return
+    }
+
+    const { data } = supabase.storage.from('team-logos').getPublicUrl(filePath)
+    const { error: updateError } = await supabase
+      .from('teams')
+      .update({ image_url: data.publicUrl })
+      .eq('id', teamId)
+
+    if (updateError) {
+      await supabase.storage.from('team-logos').remove([filePath])
+      notify('A imagem foi enviada, mas não foi possível vinculá-la à equipe.')
+    } else {
+      await loadData()
+      notify('Imagem da escuderia atualizada.')
+    }
+    setUploadingTeamId(null)
+  }
+
   async function saveRound(round: Round) {
     if (!supabase) return
     const { error } = await supabase.from('rounds').update({
@@ -340,7 +395,32 @@ function App() {
               {isAdmin && peopleTab === 'drivers' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>PILOTO</span></h3></div><Plus size={19} /></div><form className="inline-form" onSubmit={addDriver}><label>Nome do piloto<input value={driverName} onChange={event => setDriverName(event.target.value)} placeholder="Nome completo" required /></label><label>Número do kart<input value={kartNumber} onChange={event => setKartNumber(event.target.value)} placeholder="Ex.: 27" required /></label><label>Equipe<select value={driverTeam} onChange={event => setDriverTeam(event.target.value)}><option value="">Sem equipe</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
               {isAdmin && peopleTab === 'teams' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>EQUIPE</span></h3></div><Plus size={19} /></div><form className="inline-form team-form" onSubmit={addTeam}><label>Nome da equipe<input value={teamName} onChange={event => setTeamName(event.target.value)} placeholder="Nome da equipe" required /></label><label>Cor de identificação<input className="color-input" type="color" value={teamColor} onChange={event => setTeamColor(event.target.value)} /></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
               {peopleTab === 'drivers' ? <section className="panel full-panel"><div className="panel-header"><div><div className="section-kicker">PARTICIPANTES</div><h3>LISTA DE <span>PILOTOS</span></h3></div></div><div className="table-wrap"><table><thead><tr><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>PONTOS</th><th>STATUS</th>{isAdmin && <th />}</tr></thead><tbody>{drivers.map(driver => <tr key={driver.id}><td className="number-cell">{driver.kart_number}</td><td className="driver-cell">{driver.full_name}</td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="points-cell">{driver.points}</td><td><span className="status-pill status-active">ATIVO</span></td>{isAdmin && <td><button className="icon-button danger" onClick={() => removeDriver(driver.id)} title="Remover piloto"><Trash2 size={15} /></button></td>}</tr>)}{drivers.length === 0 && <tr><td colSpan={isAdmin ? 6 : 5} className="empty-cell">Nenhum piloto cadastrado ainda.</td></tr>}</tbody></table></div></section>
-                : <section className="team-grid">{teams.map(team => <article className="panel team-card" key={team.id}><div className="team-emblem" style={{ background: team.color }}><Flag size={22} /></div><div className="team-info"><strong>{team.name}</strong><span>{drivers.filter(driver => driver.team_id === team.id).length} piloto(s)</span></div>{isAdmin && <button className="icon-button danger" onClick={() => removeTeam(team.id)} title="Remover equipe"><Trash2 size={15} /></button>}</article>)}{teams.length === 0 && <div className="panel empty-state">Nenhuma equipe cadastrada ainda.</div>}</section>}
+                : <section className="team-grid">{teams.map(team => (
+                    <article className="panel team-card" key={team.id}>
+                      <div className="team-emblem" style={{ background: team.color }}>
+                        {team.image_url
+                          ? <img src={team.image_url} alt={'Imagem da escuderia ' + team.name} loading="lazy" />
+                          : <div className="team-placeholder"><Flag size={22} /><span>IDENTIDADE DA ESCUDERIA</span></div>}
+                      </div>
+                      <div className="team-info">
+                        <strong>{team.name}</strong>
+                        <span>{drivers.filter(driver => driver.team_id === team.id).length} piloto(s) inscrito(s)</span>
+                        {isAdmin && (
+                          <label className="team-image-upload">
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                              onChange={event => uploadTeamImage(team.id, event)}
+                              disabled={uploadingTeamId === team.id}
+                            />
+                            <ImagePlus size={14} />
+                            {uploadingTeamId === team.id ? 'ENVIANDO IMAGEM...' : team.image_url ? 'TROCAR IMAGEM DA ESCUDERIA' : 'ADICIONAR IMAGEM DA ESCUDERIA'}
+                          </label>
+                        )}
+                      </div>
+                      {isAdmin && <button className="icon-button danger" onClick={() => removeTeam(team.id)} title="Remover equipe"><Trash2 size={15} /></button>}
+                    </article>
+                  ))}{teams.length === 0 && <div className="panel empty-state">Nenhuma equipe cadastrada ainda.</div>}</section>}
             </>
           )}
 
