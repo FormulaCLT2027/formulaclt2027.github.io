@@ -1486,3 +1486,361 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .circuit-admin-access-actions { flex-direction: column; }
   .circuit-admin-access-actions .circuit-tool-button { width: 100%; }
 }
+
+
+/* Pilot portal and public driver profiles */
+.driver-card-nickname {
+  margin-top: -5px;
+  color: #e3b85d;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .2px;
+}
+.driver-card-bio {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #9ca8b7;
+  font-size: 9px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.driver-card-instagram {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  color: #c6a5e8;
+  font-size: 9px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.driver-card-instagram:hover { color: #f0d8ff; }
+.driver-identity-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.driver-identity-name small {
+  overflow: hidden;
+  color: #d6b46e;
+  font-size: 8px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pilot-topbar-session {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pilot-profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 18px;
+  margin-bottom: 14px;
+  border-color: rgba(213,174,91,.28);
+  background:
+    radial-gradient(circle at 0% 0%,rgba(213,174,91,.10),transparent 42%),
+    #151a23;
+}
+.pilot-profile-avatar {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,.32);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 5px 18px rgba(0,0,0,.3);
+}
+.pilot-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pilot-profile-hero-copy {
+  min-width: 0;
+  flex: 1;
+}
+.pilot-profile-hero-copy h2 {
+  margin: 3px 0 0;
+  color: #f4f5f7;
+  font-family: 'Barlow Condensed',sans-serif;
+  font-size: clamp(23px,4vw,34px);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.pilot-profile-nickname {
+  margin-top: 4px;
+  color: #e2bd6e;
+  font-size: 11px;
+  font-weight: 750;
+}
+.pilot-profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.pilot-profile-tags span {
+  padding: 5px 7px;
+  border: 1px solid #3b4655;
+  border-radius: 4px;
+  background: rgba(255,255,255,.025);
+  color: #b7c1ce;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .65px;
+}
+.pilot-profile-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #465161;
+  border-radius: 4px;
+  background: rgba(255,255,255,.025);
+  color: #c4ccd6;
+  font-size: 8px;
+  font-weight: 900;
+}
+.pilot-profile-logout:hover {
+  border-color: #e34a58;
+  color: #fff;
+}
+.pilot-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pilot-profile-stats .stat-card { min-width: 0; }
+.pilot-team-stat {
+  overflow: hidden;
+  font-size: clamp(17px,2.5vw,25px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pilot-profile-editor,
+.pilot-admin-access {
+  padding: 17px;
+  margin-bottom: 14px;
+}
+.pilot-profile-editor .panel-header,
+.pilot-admin-access .panel-header {
+  margin-bottom: 14px;
+}
+.pilot-profile-form {
+  display: grid;
+  gap: 14px;
+}
+.pilot-profile-form label,
+.pilot-login-form label,
+.pilot-admin-access-form label {
+  display: grid;
+  gap: 6px;
+  color: #b7c1ce;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.pilot-profile-form input,
+.pilot-profile-form textarea,
+.pilot-login-form input,
+.pilot-login-form select,
+.pilot-admin-access-form input,
+.pilot-admin-access-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 9px 11px;
+  border: 1px solid #384453;
+  border-radius: 5px;
+  outline: none;
+  background: #0d121a;
+  color: #eef2f7;
+  font: 10px Inter,sans-serif;
+  letter-spacing: 0;
+}
+.pilot-profile-form textarea {
+  min-height: 112px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.pilot-profile-form input:focus,
+.pilot-profile-form textarea:focus,
+.pilot-login-form input:focus,
+.pilot-login-form select:focus,
+.pilot-admin-access-form input:focus,
+.pilot-admin-access-form select:focus {
+  border-color: #e34a58;
+  box-shadow: 0 0 0 3px rgba(237,41,57,.09);
+}
+.pilot-profile-form label > small {
+  color: #808d9d;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.pilot-instagram-input {
+  display: flex;
+  align-items: center;
+  min-height: 39px;
+  border: 1px solid #384453;
+  border-radius: 5px;
+  background: #0d121a;
+}
+.pilot-instagram-input:focus-within {
+  border-color: #e34a58;
+  box-shadow: 0 0 0 3px rgba(237,41,57,.09);
+}
+.pilot-instagram-input > span {
+  padding-left: 11px;
+  color: #b58bd7;
+  font-size: 12px;
+  font-weight: 800;
+}
+.pilot-instagram-input input {
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+}
+.pilot-profile-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #303946;
+}
+.pilot-profile-form-footer p {
+  max-width: 520px;
+  margin: 0;
+  color: #8491a1;
+  font-size: 8px;
+  line-height: 1.6;
+}
+.pilot-profile-form-footer .primary-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 8px;
+}
+.pilot-login-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1.05fr) minmax(260px,.85fr);
+  align-items: stretch;
+  gap: 14px;
+}
+.pilot-login-card,
+.pilot-login-public {
+  padding: 21px;
+}
+.pilot-login-card {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+}
+.pilot-login-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(226,181,96,.4);
+  border-radius: 12px;
+  background: rgba(226,181,96,.08);
+  color: #e0b96b;
+}
+.pilot-login-card h2,
+.pilot-login-public h3 {
+  margin: 0;
+  color: #f1f3f6;
+  font-family: 'Barlow Condensed',sans-serif;
+  font-size: 26px;
+}
+.pilot-login-card > p,
+.pilot-login-public > p {
+  margin: 0;
+  color: #929ead;
+  font-size: 9px;
+  line-height: 1.65;
+}
+.pilot-login-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+.pilot-login-form .primary-btn {
+  min-height: 40px;
+  justify-content: center;
+}
+.pilot-login-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid #303946;
+  color: #a2adbb;
+  font-size: 8px;
+}
+.pilot-login-note svg { flex: 0 0 auto; color: #e1b96b; }
+.pilot-login-public {
+  background:
+    radial-gradient(circle at 100% 0%,rgba(226,181,96,.10),transparent 48%),
+    #141a23;
+}
+.pilot-login-public ul {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding-left: 17px;
+  color: #b9c3cf;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.pilot-login-public li::marker { color: #e0b96b; }
+.pilot-admin-access {
+  border-color: rgba(213,174,91,.3);
+}
+.pilot-admin-access-form {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: end;
+  gap: 11px;
+}
+.pilot-admin-code-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+.pilot-admin-code-actions .circuit-tool-button { flex: 1 1 180px; }
+.pilot-admin-access-form > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #8d99a8;
+  font-size: 8px;
+  line-height: 1.55;
+}
+@media (max-width: 760px) {
+  .pilot-profile-hero {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+  .pilot-profile-avatar { width: 66px; height: 66px; flex-basis: 66px; }
+  .pilot-profile-logout { margin-left: auto; }
+  .pilot-profile-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .pilot-login-layout { grid-template-columns: minmax(0,1fr); }
+  .pilot-profile-form-footer { align-items: stretch; flex-direction: column; }
+  .pilot-profile-form-footer .primary-btn { width: 100%; }
+  .pilot-admin-access-form { grid-template-columns: minmax(0,1fr); }
+  .pilot-admin-code-actions { flex-direction: column; }
+}
