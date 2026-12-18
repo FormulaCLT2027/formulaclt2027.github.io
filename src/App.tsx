@@ -322,6 +322,10 @@ function App() {
   }, [selectedCircuitRoundId])
 
   useEffect(() => {
+    if (!isAdmin) setIsDrawingCircuitPath(false)
+  }, [isAdmin])
+
+  useEffect(() => {
     if (activePage !== 'calendar' || calendarTab !== 'circuit' || !selectedCircuitRoundId) return
     loadCircuitAnnotations()
     const refreshId = window.setInterval(loadCircuitAnnotations, 30000)
@@ -500,6 +504,8 @@ function App() {
   async function handleLogout() {
     if (supabase) await supabase.auth.signOut()
     setIsAdmin(false)
+    setIsDrawingCircuitPath(false)
+    setCircuitPathDraft([])
     notify('Sessão encerrada.')
   }
 
@@ -1837,7 +1843,7 @@ function App() {
                                   <Check size={14} /> {circuitSubmitting ? 'PUBLICANDO...' : 'PUBLICAR MARCAÇÃO'}
                                 </button>
                               </div>
-                              <small>O piloto selecionado é informado pelo visitante; a identidade ainda não é verificada pelo site. Limite de uma marcação a cada 30 segundos por navegador.</small>
+                              <small>O código individual é validado no banco antes de cada registro. Limite de uma marcação a cada 30 segundos por navegador.</small>
                             </form>
                           ) : selectedCircuitAnnotation ? (
                             <div className="circuit-selected-note">
