@@ -58,8 +58,8 @@ function parseTimeMs(value: string): number | null {
   if (!/^\d{1,3}(?::\d{1,2}){1,2}\.\d{1,3}$/.test(clean)) return null
 
   const parts = clean.split(':')
-  const seconds = Number(parts.at(-1))
-  const minutes = parts.length >= 2 ? Number(parts.at(-2)) : 0
+  const seconds = Number(parts[parts.length - 1])
+  const minutes = parts.length >= 2 ? Number(parts[parts.length - 2]) : 0
   const hours = parts.length === 3 ? Number(parts[0]) : 0
 
   if (![seconds, minutes, hours].every(Number.isFinite) || seconds >= 60 || minutes >= 60) return null
@@ -187,7 +187,7 @@ export async function parseLapTimePdf(file: File): Promise<ParsedLapTimePdf> {
   const document = await loadingTask.promise
 
   if (document.numPages > 80) {
-    await document.destroy()
+    await loadingTask.destroy()
     throw new Error('O relatório tem mais de 80 páginas. Divida o arquivo antes de importar.')
   }
 
