@@ -174,6 +174,12 @@ function App() {
   const [circuitAnnotationPoint, setCircuitAnnotationPoint] = useState<CircuitPathPoint | null>(null)
   const [circuitAnnotationType, setCircuitAnnotationType] = useState<CircuitAnnotationType>('incident')
   const [circuitDriverId, setCircuitDriverId] = useState('')
+  const [circuitPilotCode, setCircuitPilotCode] = useState('')
+  const [circuitPilotVerified, setCircuitPilotVerified] = useState(false)
+  const [circuitPilotVerifying, setCircuitPilotVerifying] = useState(false)
+  const [circuitAccessDriverId, setCircuitAccessDriverId] = useState('')
+  const [circuitAccessCode, setCircuitAccessCode] = useState('')
+  const [circuitAccessSaving, setCircuitAccessSaving] = useState(false)
   const [circuitDescription, setCircuitDescription] = useState('')
   const [circuitSpeed, setCircuitSpeed] = useState('')
   const [circuitSubmitting, setCircuitSubmitting] = useState(false)
@@ -874,6 +880,73 @@ function App() {
     setUploadingCircuitRoundId(null)
   }
 
+  async function verifyCircuitPilotAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !circuitDriverId || !circuitPilotCode) {
+      notify('Selecione seu cadastro e informe o código individual.')
+      return
+    }
+
+    setCircuitPilotVerifying(true)
+    const { data, error } = await supabase.rpc('verify_circuit_pilot_access', {
+      p_driver_id: circuitDriverId,
+      p_access_code: circuitPilotCode,
+    })
+
+    if (error || data !== true) {
+      setCircuitPilotVerified(false)
+      notify(error ? 'Não foi possível validar o acesso: ' + error.message : 'Código inválido. Confira com a organização.')
+    } else {
+      setCircuitPilotVerified(true)
+      notify('Acesso de piloto liberado. Você já pode registrar pontos na pista.')
+    }
+    setCircuitPilotVerifying(false)
+  }
+
+  function logoutCircuitPilot() {
+    setCircuitPilotVerified(false)
+    setCircuitDriverId('')
+    setCircuitPilotCode('')
+    setCircuitAnnotationPoint(null)
+    setCircuitDescription('')
+    setCircuitSpeed('')
+    notify('Sessão de piloto encerrada.')
+  }
+
+  function generateCircuitPilotCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    const bytes = new Uint8Array(10)
+    window.crypto.getRandomValues(bytes)
+    setCircuitAccessCode(Array.from(bytes, value => alphabet[value % alphabet.length]).join(''))
+  }
+
+  async function saveCircuitPilotAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !isAdmin) return
+    if (!circuitAccessDriverId) {
+      notify('Selecione o piloto que receberá o acesso.')
+      return
+    }
+    if (!/^[A-Za-z0-9_-]{8,24}$/.test(circuitAccessCode)) {
+      notify('Use um código de 8 a 24 caracteres, sem espaços.')
+      return
+    }
+
+    setCircuitAccessSaving(true)
+    const { error } = await supabase.rpc('set_driver_circuit_access', {
+      p_driver_id: circuitAccessDriverId,
+      p_access_code: circuitAccessCode,
+    })
+
+    if (error) {
+      notify('Não foi possível configurar o acesso: ' + error.message)
+    } else {
+      const pilot = drivers.find(driver => driver.id === circuitAccessDriverId)
+      notify('Código individual definido para ' + (pilot?.full_name || 'o piloto') + '. Compartilhe-o em particular.')
+    }
+    setCircuitAccessSaving(false)
+  }
+
   function handleCircuitMapClick(event: ReactMouseEvent<HTMLDivElement>) {
     if (!selectedCircuitRound?.circuit_image_url) return
     const rect = event.currentTarget.getBoundingClientRect()
@@ -883,8 +956,12 @@ function App() {
       y: Math.max(0, Math.min(100, Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(2)))),
     }
 
-    if (isDrawingCircuitPath) {
+    if (isDrawingCircuitPath && isAdmin) {
       setCircuitPathDraft(current => [...current, point])
+      return
+    }
+    if (!circuitPilotVerified || !circuitDriverId) {
+      notify('Somente pilotos com código individual podem criar marcações.')
       return
     }
 
@@ -935,8 +1012,8 @@ function App() {
     event.preventDefault()
     if (!supabase || !fanVoterKey || !selectedCircuitRound || !circuitAnnotationPoint) return
 
-    if (!circuitDriverId) {
-      notify('Selecione seu cadastro de piloto.')
+    if (!circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
+      notify('Entre com seu código individual de piloto antes de publicar.')
       return
     }
     const description = circuitDescription.trim()
@@ -954,6 +1031,7 @@ function App() {
     const { error } = await supabase.rpc('submit_circuit_annotation', {
       p_round_id: selectedCircuitRound.id,
       p_driver_id: circuitDriverId,
+      p_access_code: circuitPilotCode,
       p_voter_key: fanVoterKey,
       p_annotation_type: circuitAnnotationType,
       p_x_pct: circuitAnnotationPoint.x,
@@ -1566,11 +1644,11 @@ function App() {
                           <span className="circuit-live-indicator"><span /> COMPARTILHADO</span>
                         </div>
                         <div
-                          className={'circuit-map-canvas ' + (isDrawingCircuitPath ? 'is-drawing' : '')}
+                          className={'circuit-map-canvas ' + (isDrawingCircuitPath ? 'is-drawing' : circuitPilotVerified ? 'is-pilot-ready' : 'is-view-only')}
                           style={{ aspectRatio: circuitAspectRatio }}
-                          onClick={handleCircuitMapClick}
-                          role="application"
-                          aria-label="Mapa interativo do circuito. Clique para adicionar uma marcação."
+                          onClick={isDrawingCircuitPath || circuitPilotVerified ? handleCircuitMapClick : undefined}
+                          role={isDrawingCircuitPath || circuitPilotVerified ? 'application' : 'img'}
+                          aria-label={circuitPilotVerified ? 'Mapa interativo do circuito. Clique para adicionar uma marcação.' : 'Mapa do circuito em modo de visualização pública.'}
                         >
                           <img
                             src={selectedCircuitRound.circuit_image_url}
@@ -1687,15 +1765,59 @@ function App() {
                             <span className="round-badge">{circuitAnnotations.length} PONTOS</span>
                           </div>
 
-                          {circuitAnnotationPoint ? (
-                            <form className="circuit-annotation-form" onSubmit={submitCircuitAnnotation}>
-                              <div className="circuit-form-title"><MapPin size={15} /> NOVA MARCAÇÃO · {circuitAnnotationPoint.x.toFixed(1)}%, {circuitAnnotationPoint.y.toFixed(1)}%</div>
-                              <label>PILOTO
+                          {circuitPilotVerified ? (
+                            <div className="circuit-pilot-session">
+                              <div>
+                                <span className="circuit-pilot-session-dot" />
+                                <span><b>{drivers.find(driver => driver.id === circuitDriverId)?.full_name || 'Piloto'}</b><small>ACESSO DE PILOTO ATIVO</small></span>
+                              </div>
+                              <button type="button" onClick={logoutCircuitPilot}>SAIR <LogOut size={13} /></button>
+                            </div>
+                          ) : (
+                            <form className="circuit-pilot-login" onSubmit={verifyCircuitPilotAccess}>
+                              <div className="circuit-pilot-login-heading"><Shield size={17} /><span><b>ÁREA EXCLUSIVA DOS PILOTOS</b><small>Entre com seu cadastro e código individual.</small></span></div>
+                              <label>SEU CADASTRO
                                 <select value={circuitDriverId} onChange={event => setCircuitDriverId(event.target.value)} required>
-                                  <option value="">Selecione seu cadastro...</option>
+                                  <option value="">Selecione seu nome...</option>
                                   {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
                                 </select>
                               </label>
+                              <label>CÓDIGO INDIVIDUAL
+                                <input type="password" autoComplete="off" value={circuitPilotCode} onChange={event => setCircuitPilotCode(event.target.value.toUpperCase())} placeholder="Código fornecido pela organização" minLength={8} maxLength={24} required />
+                              </label>
+                              <button type="submit" className="primary-btn" disabled={circuitPilotVerifying || !circuitDriverId || !circuitPilotCode}>
+                                <LogIn size={14} /> {circuitPilotVerifying ? 'VALIDANDO...' : 'ENTRAR COMO PILOTO'}
+                              </button>
+                              <small>Visitantes podem consultar o mapa e os registros, mas somente pilotos com código individual conseguem publicar novas marcações.</small>
+                            </form>
+                          )}
+
+                          {isAdmin && (
+                            <form className="circuit-admin-access" onSubmit={saveCircuitPilotAccess}>
+                              <div className="circuit-admin-access-title"><Shield size={14} /> CONFIGURAR ACESSO DOS PILOTOS</div>
+                              <label>PILOTO
+                                <select value={circuitAccessDriverId} onChange={event => setCircuitAccessDriverId(event.target.value)} required>
+                                  <option value="">Selecione um piloto...</option>
+                                  {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
+                                </select>
+                              </label>
+                              <label>CÓDIGO INDIVIDUAL (8–24 CARACTERES)
+                                <input type="text" autoComplete="off" value={circuitAccessCode} onChange={event => setCircuitAccessCode(event.target.value.toUpperCase())} placeholder="Gere ou informe um código" minLength={8} maxLength={24} required />
+                              </label>
+                              <div className="circuit-admin-access-actions">
+                                <button type="button" className="circuit-tool-button" onClick={generateCircuitPilotCode}><Zap size={13} /> GERAR CÓDIGO</button>
+                                <button type="submit" className="circuit-tool-button circuit-tool-save" disabled={circuitAccessSaving || !circuitAccessDriverId || !circuitAccessCode}>
+                                  <Check size={13} /> {circuitAccessSaving ? 'SALVANDO...' : 'DEFINIR / REDEFINIR'}
+                                </button>
+                              </div>
+                              <small>Compartilhe o código diretamente com o piloto. O banco armazena somente o hash; o código não pode ser recuperado, apenas redefinido.</small>
+                            </form>
+                          )}
+
+                          {circuitAnnotationPoint && circuitPilotVerified ? (
+                            <form className="circuit-annotation-form" onSubmit={submitCircuitAnnotation}>
+                              <div className="circuit-form-title"><MapPin size={15} /> NOVA MARCAÇÃO · {circuitAnnotationPoint.x.toFixed(1)}%, {circuitAnnotationPoint.y.toFixed(1)}%</div>
+                              <div className="circuit-locked-pilot"><UserRound size={14} /> {drivers.find(driver => driver.id === circuitDriverId)?.full_name || 'Piloto autenticado'}</div>
                               <label>TIPO DE MARCAÇÃO
                                 <select value={circuitAnnotationType} onChange={event => setCircuitAnnotationType(event.target.value as CircuitAnnotationType)}>
                                   {(Object.keys(CIRCUIT_ANNOTATION_META) as CircuitAnnotationType[]).map(type => <option key={type} value={type}>{CIRCUIT_ANNOTATION_META[type].label}</option>)}
@@ -1732,7 +1854,7 @@ function App() {
                             <div className="circuit-map-help">
                               <MapPin size={24} />
                               <strong>MARQUE UM PONTO NA PISTA</strong>
-                              <p>Clique sobre o mapa para registrar uma batida, velocidade, ultrapassagem, frenagem ou referência de curva.</p>
+                              <p>O público pode consultar o circuito e as contribuições. Pilotos com código individual podem entrar para registrar batidas, velocidades, ultrapassagens e referências.</p>
                             </div>
                           )}
                         </section>
@@ -1760,7 +1882,7 @@ function App() {
                                   </button>
                                 )
                               })}
-                          <p className="circuit-refresh-note">Atualização automática a cada 30 segundos. O público pode visualizar todas as marcações aprovadas/publicadas.</p>
+                          <p className="circuit-refresh-note">Atualização automática a cada 30 segundos. As marcações são públicas para consulta. Somente pilotos autenticados podem criar novos registros.</p>
                         </section>
                       </aside>
                     </div>
