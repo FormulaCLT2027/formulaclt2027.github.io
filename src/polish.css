@@ -397,7 +397,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .driver-team-mini img {
   display: block; width: 100%; height: 100%;
-  object-fit: contain; padding: 3px; background: rgba(255,255,255,.92);
+  object-fit: contain; padding: 3px; background: transparent;
   border-radius: 50%;
 }
 .driver-team-mini svg { opacity: .95; }
@@ -411,7 +411,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .driver-team-emblem img {
   display: block; width: 100%; height: 100%; object-fit: contain;
-  padding: 5px; border-radius: 50%; background: rgba(255,255,255,.96);
+  padding: 5px; border-radius: 50%; background: transparent;
 }
 .driver-team-emblem svg { opacity: .95; }
 .driver-card-photo .driver-card-number { left: 11px; bottom: 10px; }
@@ -501,7 +501,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #fff; border: 1px solid rgba(255,255,255,.8); border-radius: 50%;
   background: rgba(10,13,19,.78);
 }
-.fan-team-emblem img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; border-radius: 50%; }
+.fan-team-emblem img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: transparent; border-radius: 50%; }
 .fan-driver-info { padding: 14px 3px 3px; min-width: 0; }
 .fan-driver-info h3 {
   margin: 7px 0 10px; color: #f4f5f7;
@@ -652,3 +652,112 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .fan-comment-actions time { font-size: 7px; }
   .fan-comment-form-bottom .primary-btn { width: 100%; }
 }
+
+
+/* Dedicated compact F1 team emblems */
+.driver-team-mini img {
+  object-fit: contain;
+  padding: 3px;
+  background: transparent;
+}
+.driver-team-emblem img {
+  object-fit: contain;
+  padding: 5px;
+  background: transparent;
+}
+.fan-team-emblem img {
+  object-fit: contain;
+  padding: 4px;
+  background: transparent;
+}
+.team-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.team-roster-card .team-info > .team-title-row strong {
+  min-width: 0;
+  color: #f2f3f5;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.team-card-mini-icon,
+.team-icon-upload-preview {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 50%;
+  color: #fff;
+}
+.team-card-mini-icon img,
+.team-icon-upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 5px;
+  background: transparent;
+}
+.team-icon-admin {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.team-icon-upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 53px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px dashed #586477;
+  border-radius: 6px;
+  background: rgba(255,255,255,.025);
+  color: #d4dbe5;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.team-icon-upload:hover {
+  border-color: #e34a58;
+  background: rgba(237,41,57,.07);
+}
+.team-icon-upload input { display: none; }
+.team-icon-upload-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.team-icon-upload-copy b {
+  color: #e8edf4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.team-icon-upload-copy small {
+  color: #8490a0;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.team-icon-upload > svg { flex: 0 0 auto; color: #e45b67; }
+.team-icon-reset {
+  justify-self: start;
+  padding: 4px 7px;
+  border: 1px solid #3d4653;
+  border-radius: 4px;
+  background: rgba(255,255,255,.02);
+  color: #9da8b7;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+.team-icon-reset:hover:not(:disabled) {
+  color: #fff;
+  border-color: #68778c;
+}
+.team-icon-reset:disabled { opacity: .5; cursor: wait; }
