@@ -3,9 +3,10 @@ import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
-  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram
+  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { parseLapTimePdf, sha256File, type ParsedLapTimeRow } from './lib/laptimePdf'
 import type { Json } from './types/database.types'
 
 type Driver = {
@@ -45,6 +46,59 @@ type CircuitAnnotation = {
   description: string
   speed_kmh: number | null
   created_at: string
+}
+type RaceSession = {
+  id: string
+  round_id: string
+  session_name: string
+  session_kind: 'practice' | 'qualifying' | 'race' | 'time_trial' | 'other' | string
+  report_title: string | null
+  report_file_name: string
+  report_storage_path: string
+  report_sha256: string
+  imported_at: string
+}
+type RaceResult = {
+  id: string
+  session_id: string
+  driver_id: string
+  position: number
+  reported_kart_number: string
+  reported_driver_name: string
+  best_lap_number: number | null
+  best_lap_ms: number
+  laps_completed: number
+  total_time_ms: number | null
+  gap_to_leader_ms: number | null
+  gap_to_next_ms: number | null
+  average_speed_kmh: number | string | null
+}
+type RaceImportRow = ParsedLapTimeRow & { driverId: string }
+type RaceMetric = 'best_lap' | 'average_speed' | 'position'
+
+function formatLapTime(ms: number | null | undefined) {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—'
+  const minutes = Math.floor(ms / 60000)
+  const seconds = Math.floor((ms % 60000) / 1000)
+  const milliseconds = Math.round(ms % 1000)
+  return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0') + '.' + String(milliseconds).padStart(3, '0')
+}
+
+function getRaceMetricValue(result: RaceResult, metric: RaceMetric): number | null {
+  if (metric === 'best_lap') return Number.isFinite(result.best_lap_ms) ? result.best_lap_ms : null
+  if (metric === 'position') return Number.isFinite(result.position) ? result.position : null
+  const speed = result.average_speed_kmh === null ? null : Number(result.average_speed_kmh)
+  return speed !== null && Number.isFinite(speed) && speed > 0 ? speed : null
+}
+
+function formatRaceMetricValue(value: number, metric: RaceMetric) {
+  if (metric === 'best_lap') return formatLapTime(value)
+  if (metric === 'position') return 'P' + Math.round(value)
+  return value.toFixed(1).replace('.', ',') + ' km/h'
+}
+
+function normalizeDriverMatch(value: string) {
+  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
 const CIRCUIT_ANNOTATION_META: Record<CircuitAnnotationType, { label: string; symbol: string; color: string }> = {
@@ -188,6 +242,22 @@ function App() {
   const [pilotProfileBio, setPilotProfileBio] = useState('')
   const [pilotProfileInstagram, setPilotProfileInstagram] = useState('')
   const [pilotProfileSaving, setPilotProfileSaving] = useState(false)
+  const [raceSessions, setRaceSessions] = useState<RaceSession[]>([])
+  const [raceResults, setRaceResults] = useState<RaceResult[]>([])
+  const [raceAnalyticsLoading, setRaceAnalyticsLoading] = useState(false)
+  const [raceMetric, setRaceMetric] = useState<RaceMetric>('best_lap')
+  const [showRaceImport, setShowRaceImport] = useState(false)
+  const [raceImportRoundId, setRaceImportRoundId] = useState('')
+  const [raceImportKind, setRaceImportKind] = useState<'practice' | 'qualifying' | 'race' | 'time_trial' | 'other'>('race')
+  const [raceImportName, setRaceImportName] = useState('Corrida')
+  const [raceImportFile, setRaceImportFile] = useState<File | null>(null)
+  const [raceImportHash, setRaceImportHash] = useState('')
+  const [raceImportTitle, setRaceImportTitle] = useState('')
+  const [raceImportRows, setRaceImportRows] = useState<RaceImportRow[]>([])
+  const [raceImportPages, setRaceImportPages] = useState(0)
+  const [raceImportParsing, setRaceImportParsing] = useState(false)
+  const [raceImportSaving, setRaceImportSaving] = useState(false)
+  const [raceImportError, setRaceImportError] = useState('')
   const [circuitDescription, setCircuitDescription] = useState('')
   const [circuitSpeed, setCircuitSpeed] = useState('')
   const [circuitSubmitting, setCircuitSubmitting] = useState(false)
@@ -229,6 +299,49 @@ function App() {
       setRounds(roundRows.length ? roundRows : DEFAULT_ROUNDS)
     }
     setLoading(false)
+  }, [])
+
+  const loadRaceAnalytics = useCallback(async () => {
+    if (!supabase) {
+      setRaceSessions([])
+      setRaceResults([])
+      setRaceAnalyticsLoading(false)
+      return
+    }
+
+    setRaceAnalyticsLoading(true)
+    const { data: sessions, error: sessionError } = await supabase
+      .from('race_sessions')
+      .select('id, round_id, session_name, session_kind, report_title, report_file_name, report_storage_path, report_sha256, imported_at')
+      .order('imported_at', { ascending: true })
+
+    if (sessionError) {
+      setToast('Não foi possível carregar os relatórios de corrida: ' + sessionError.message)
+      setRaceAnalyticsLoading(false)
+      return
+    }
+
+    const sessionRows = (sessions || []) as RaceSession[]
+    setRaceSessions(sessionRows)
+    if (sessionRows.length === 0) {
+      setRaceResults([])
+      setRaceAnalyticsLoading(false)
+      return
+    }
+
+    const { data: results, error: resultError } = await supabase
+      .from('race_results')
+      .select('*')
+      .in('session_id', sessionRows.map(session => session.id))
+      .order('position', { ascending: true })
+
+    if (resultError) {
+      setToast('Não foi possível carregar os tempos das corridas: ' + resultError.message)
+      setRaceResults([])
+    } else {
+      setRaceResults((results || []) as RaceResult[])
+    }
+    setRaceAnalyticsLoading(false)
   }, [])
 
   const loadCircuitAnnotations = useCallback(async () => {
@@ -334,6 +447,19 @@ function App() {
   }, [isAdmin])
 
   useEffect(() => {
+    if (activePage !== 'overview') return
+    loadRaceAnalytics()
+    const refreshId = window.setInterval(loadRaceAnalytics, 30000)
+    return () => window.clearInterval(refreshId)
+  }, [activePage, loadRaceAnalytics])
+
+  useEffect(() => {
+    if (!rounds.length || raceImportRoundId) return
+    const kartPointRound = rounds.find(round => (round.venue || '').toLowerCase().includes('kart point'))
+    setRaceImportRoundId((kartPointRound || rounds[0]).id)
+  }, [rounds, raceImportRoundId])
+
+  useEffect(() => {
     if (activePage !== 'calendar' || calendarTab !== 'circuit' || !selectedCircuitRoundId) return
     loadCircuitAnnotations()
     const refreshId = window.setInterval(loadCircuitAnnotations, 30000)
@@ -392,6 +518,26 @@ function App() {
   const totalFanLikes = fanLeaderboard.reduce((total, item) => total + item.stats.likes, 0)
   const totalFanFavorites = fanLeaderboard.reduce((total, item) => total + item.stats.favorites, 0)
   const fanLeader = fanLeaderboard[0]
+  const raceChartSessions = useMemo(() => [...raceSessions].sort((a, b) => {
+    const roundA = rounds.find(round => round.id === a.round_id)?.round_number || 99
+    const roundB = rounds.find(round => round.id === b.round_id)?.round_number || 99
+    return roundA - roundB || new Date(a.imported_at).getTime() - new Date(b.imported_at).getTime()
+  }), [raceSessions, rounds])
+  const raceChartDrivers = useMemo(() => sortedDrivers
+    .filter(driver => raceResults.some(result => result.driver_id === driver.id))
+    .slice(0, 6), [sortedDrivers, raceResults])
+  const raceChartPoints = useMemo(() => raceChartDrivers.map(driver => ({
+    driver,
+    points: raceChartSessions.map(session => {
+      const result = raceResults.find(item => item.session_id === session.id && item.driver_id === driver.id)
+      const value = result ? getRaceMetricValue(result, raceMetric) : null
+      return result && value !== null ? { sessionId: session.id, result, value } : null
+    }),
+  })), [raceChartDrivers, raceChartSessions, raceResults, raceMetric])
+  const raceChartValues = raceChartPoints.flatMap(series => series.points.filter((point): point is NonNullable<typeof point> => point !== null).map(point => point.value))
+  const raceChartMin = raceChartValues.length ? Math.min(...raceChartValues) : 0
+  const raceChartMax = raceChartValues.length ? Math.max(...raceChartValues) : 1
+  const raceChartHasValues = raceChartValues.length > 0
   const visibleFanComments = useMemo(
     () => commentFilterDriverId === 'all'
       ? fanComments
@@ -970,6 +1116,152 @@ function App() {
     setCircuitAccessSaving(false)
   }
 
+  async function handleRacePdfSelect(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setRaceImportFile(file)
+    setRaceImportRows([])
+    setRaceImportHash('')
+    setRaceImportTitle('')
+    setRaceImportPages(0)
+    setRaceImportError('')
+    setRaceImportParsing(true)
+
+    try {
+      const parsed = await parseLapTimePdf(file)
+      const fileHash = await sha256File(file)
+      const mappedRows: RaceImportRow[] = parsed.rows.map(row => {
+        const byKart = drivers.find(driver => driver.kart_number.trim().toLowerCase() === row.kartNumber.trim().toLowerCase())
+        const byName = drivers.find(driver => normalizeDriverMatch(driver.full_name) === normalizeDriverMatch(row.reportedDriverName))
+        return { ...row, driverId: (byKart || byName)?.id || '' }
+      })
+
+      setRaceImportRows(mappedRows)
+      setRaceImportHash(fileHash)
+      setRaceImportTitle(parsed.reportTitle)
+      setRaceImportPages(parsed.pageCount)
+      if (parsed.sessionHint !== 'other') {
+        setRaceImportKind(parsed.sessionHint)
+        setRaceImportName(parsed.sessionHint === 'qualifying'
+          ? 'Classificação'
+          : parsed.sessionHint === 'practice'
+            ? 'Treino'
+            : 'Corrida')
+      } else if (parsed.reportTitle) {
+        setRaceImportName(parsed.reportTitle.slice(0, 80))
+      }
+      notify('PDF analisado: ' + parsed.rows.length + ' resultados reconhecidos. Confira o vínculo de cada piloto.')
+    } catch (error) {
+      setRaceImportFile(null)
+      setRaceImportError(error instanceof Error ? error.message : 'Não foi possível analisar o PDF.')
+    } finally {
+      setRaceImportParsing(false)
+    }
+  }
+
+  function updateRaceImportDriver(rowIndex: number, driverId: string) {
+    setRaceImportRows(current => current.map((row, index) => index === rowIndex ? { ...row, driverId } : row))
+  }
+
+  async function publishRacePdfImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !isAdmin || !raceImportFile || !raceImportHash || !raceImportRoundId) return
+    if (raceImportRows.length === 0) {
+      setRaceImportError('Analise um PDF válido antes de confirmar a importação.')
+      return
+    }
+    const mappedIds = raceImportRows.map(row => row.driverId)
+    if (mappedIds.some(id => !id) || new Set(mappedIds).size !== mappedIds.length) {
+      setRaceImportError('Associe cada linha a um piloto e não selecione o mesmo piloto duas vezes.')
+      return
+    }
+    if (raceImportName.trim().length < 2 || raceImportName.trim().length > 80) {
+      setRaceImportError('O nome da sessão deve ter entre 2 e 80 caracteres.')
+      return
+    }
+
+    setRaceImportSaving(true)
+    setRaceImportError('')
+
+    const { data: existing, error: duplicateCheckError } = await supabase
+      .from('race_sessions')
+      .select('id')
+      .eq('round_id', raceImportRoundId)
+      .eq('report_sha256', raceImportHash)
+      .maybeSingle()
+
+    if (duplicateCheckError) {
+      setRaceImportError('Não foi possível verificar duplicidade: ' + duplicateCheckError.message)
+      setRaceImportSaving(false)
+      return
+    }
+    if (existing) {
+      setRaceImportError('Este mesmo PDF já foi importado para a etapa selecionada.')
+      setRaceImportSaving(false)
+      return
+    }
+
+    const storagePath = raceImportRoundId + '/' + raceImportHash + '.pdf'
+    const { error: uploadError } = await supabase.storage
+      .from('race-reports')
+      .upload(storagePath, raceImportFile, {
+        cacheControl: '3600',
+        contentType: 'application/pdf',
+        upsert: false,
+      })
+
+    if (uploadError) {
+      setRaceImportError('Não foi possível guardar o PDF original: ' + uploadError.message)
+      setRaceImportSaving(false)
+      return
+    }
+
+    const payload = raceImportRows.map(row => ({
+      driver_id: row.driverId,
+      position: row.position,
+      reported_kart_number: row.kartNumber,
+      reported_driver_name: row.reportedDriverName,
+      best_lap_number: row.bestLapNumber,
+      best_lap_ms: row.bestLapMs,
+      laps_completed: row.lapsCompleted,
+      total_time_ms: row.totalTimeMs,
+      gap_to_leader_ms: row.gapToLeaderMs,
+      gap_to_next_ms: row.gapToNextMs,
+      average_speed_kmh: row.averageSpeedKmh,
+    }))
+
+    const { error: publishError } = await supabase.rpc('publish_laptime_import', {
+      p_round_id: raceImportRoundId,
+      p_session_name: raceImportName.trim(),
+      p_session_kind: raceImportKind,
+      p_report_title: raceImportTitle || null,
+      p_report_file_name: raceImportFile.name.slice(0, 220),
+      p_report_storage_path: storagePath,
+      p_report_sha256: raceImportHash,
+      p_results: payload,
+    })
+
+    if (publishError) {
+      await supabase.storage.from('race-reports').remove([storagePath])
+      setRaceImportError('Não foi possível publicar os resultados: ' + publishError.message)
+      setRaceImportSaving(false)
+      return
+    }
+
+    setShowRaceImport(false)
+    setRaceImportFile(null)
+    setRaceImportHash('')
+    setRaceImportTitle('')
+    setRaceImportRows([])
+    setRaceImportPages(0)
+    setRaceImportError('')
+    await loadRaceAnalytics()
+    notify('Relatório importado! O desempenho já foi atualizado na visão geral.')
+    setRaceImportSaving(false)
+  }
+
   async function savePilotPublicProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
@@ -1220,6 +1512,216 @@ function App() {
                 <article className="stat-card"><div className="stat-top"><span>ETAPAS NO CALENDÁRIO</span><CalendarDays size={17} /></div><div className="stat-value">{rounds.length}<small> etapas</small></div><div className="stat-foot">Temporada 2027</div></article>
                 <article className="stat-card"><div className="stat-top"><span>LÍDER DO CAMPEONATO</span><Trophy size={17} /></div><div className="stat-value stat-name">{leader?.full_name || 'A definir'}</div><div className="stat-foot">{leader ? leader.points + ' pontos' : 'Aguardando primeira corrida'}</div></article>
                 <article className="stat-card"><div className="stat-top"><span>PRÓXIMA ETAPA</span><Flag size={17} /></div><div className="stat-value">{nextRound ? String(nextRound.round_number).padStart(2, '0') : '—'}<small> / 12</small></div><div className="stat-foot">{nextRound?.race_date ? new Date(nextRound.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</div></article>
+              </section>
+
+              <section className="panel race-analytics-panel">
+                <div className="panel-header race-analytics-header">
+                  <div>
+                    <div className="section-kicker">LAPTIME PERFORMANCE</div>
+                    <h3>EVOLUÇÃO <span>DA CORRIDA</span></h3>
+                    <p>Compare o desempenho dos pilotos conforme os relatórios oficiais de cada etapa.</p>
+                  </div>
+                  <div className="race-chart-controls">
+                    <select value={raceMetric} onChange={event => setRaceMetric(event.target.value as RaceMetric)} aria-label="Métrica do gráfico">
+                      <option value="best_lap">Volta rápida</option>
+                      <option value="average_speed">Velocidade média</option>
+                      <option value="position">Posição final</option>
+                    </select>
+                    {isAdmin && (
+                      <button type="button" className="race-import-open" onClick={() => setShowRaceImport(current => !current)}>
+                        <FileUp size={15} /> {showRaceImport ? 'FECHAR IMPORTAÇÃO' : 'IMPORTAR PDF LAPTIME'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {raceAnalyticsLoading ? (
+                  <div className="race-chart-empty"><Activity size={24} /><strong>CARREGANDO DADOS DE CORRIDA...</strong></div>
+                ) : raceChartHasValues ? (
+                  <div className="race-chart-wrap">
+                    <div className="race-chart-summary">
+                      <span><b>{raceSessions.length}</b> sessões importadas</span>
+                      <span><b>{raceResults.length}</b> resultados reconhecidos</span>
+                      <span>Top {raceChartDrivers.length} pilotos por pontuação oficial</span>
+                    </div>
+                    <svg className="race-performance-chart" viewBox="0 0 920 330" role="img" aria-label="Gráfico de desempenho dos pilotos por etapa">
+                      {Array.from({ length: 5 }, (_, index) => {
+                        const fraction = index / 4
+                        const y = 26 + fraction * 238
+                        const range = Math.max(1, raceChartMax - raceChartMin)
+                        const value = raceMetric === 'average_speed'
+                          ? raceChartMax - range * fraction
+                          : raceChartMin + range * fraction
+                        return (
+                          <g key={'grid-' + index}>
+                            <line x1="68" x2="900" y1={y} y2={y} stroke="#35404d" strokeDasharray="4 7" />
+                            <text x="56" y={y + 4} textAnchor="end" fill="#8793a2" fontSize="10">
+                              {raceMetric === 'best_lap'
+                                ? formatLapTime(value)
+                                : raceMetric === 'position'
+                                  ? 'P' + Math.round(value)
+                                  : value.toFixed(1).replace('.', ',')}
+                            </text>
+                          </g>
+                        )
+                      })}
+                      <line x1="68" y1="26" x2="68" y2="264" stroke="#536071" />
+                      <line x1="68" y1="264" x2="900" y2="264" stroke="#536071" />
+                      {raceChartSessions.map((session, index) => {
+                        const x = raceChartSessions.length === 1
+                          ? 484
+                          : 68 + (index / (raceChartSessions.length - 1)) * 832
+                        const roundNumber = rounds.find(round => round.id === session.round_id)?.round_number || index + 1
+                        return (
+                          <g key={session.id}>
+                            <line x1={x} x2={x} y1="264" y2="269" stroke="#7d8999" />
+                            <text x={x} y="286" textAnchor="middle" fill="#c2cbd6" fontSize="10" fontWeight="700">
+                              {'E' + String(roundNumber).padStart(2, '0')}
+                            </text>
+                            <text x={x} y="301" textAnchor="middle" fill="#8290a0" fontSize="8">
+                              {session.session_name.length > 14 ? session.session_name.slice(0, 13) + '…' : session.session_name}
+                            </text>
+                          </g>
+                        )
+                      })}
+                      {raceChartPoints.map((series, seriesIndex) => {
+                        const team = teams.find(item => item.id === series.driver.team_id)
+                        const color = team?.color || ['#ed2939','#e0b764','#38bdf8','#4ade80','#c084fc','#fb923c'][seriesIndex % 6]
+                        const range = Math.max(1, raceChartMax - raceChartMin)
+                        const points = series.points.map((point, index) => {
+                          if (!point) return null
+                          const x = raceChartSessions.length === 1
+                            ? 484
+                            : 68 + (index / (raceChartSessions.length - 1)) * 832
+                          const normalized = (point.value - raceChartMin) / range
+                          const yFraction = raceMetric === 'average_speed' ? 1 - normalized : normalized
+                          const y = 26 + yFraction * 238
+                          return { x, y, point }
+                        }).filter((point): point is NonNullable<typeof point> => point !== null)
+                        const path = points.map((point, index) => (index === 0 ? 'M' : 'L') + point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' ')
+                        return (
+                          <g key={series.driver.id}>
+                            {points.length > 1 && <path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity=".9" />}
+                            {points.map(({ x, y, point }) => (
+                              <circle key={point.sessionId} cx={x} cy={y} r="5.5" fill={color} stroke="#10151d" strokeWidth="2">
+                                <title>{series.driver.full_name} · {formatRaceMetricValue(point.value, raceMetric)}</title>
+                              </circle>
+                            ))}
+                          </g>
+                        )
+                      })}
+                    </svg>
+                    <div className="race-chart-legend">
+                      {raceChartPoints.map((series, index) => {
+                        const team = teams.find(item => item.id === series.driver.team_id)
+                        const color = team?.color || ['#ed2939','#e0b764','#38bdf8','#4ade80','#c084fc','#fb923c'][index % 6]
+                        return <span key={series.driver.id}><i style={{ background: color }} />{series.driver.full_name}</span>
+                      })}
+                    </div>
+                    <p className="race-chart-note">
+                      {raceMetric === 'best_lap'
+                        ? 'Tempo da melhor volta em cada sessão. Quanto menor o tempo, melhor o desempenho.'
+                        : raceMetric === 'average_speed'
+                          ? 'Velocidade média indicada pelo relatório. Quanto maior, melhor.'
+                          : 'Posição final registrada no relatório. Quanto menor o número, melhor.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="race-chart-empty">
+                    <div className="race-chart-empty-icon"><Gauge size={28} /></div>
+                    <strong>{raceSessions.length ? 'AGUARDANDO DADOS PARA ESTA MÉTRICA' : 'AINDA NÃO HÁ RELATÓRIOS IMPORTADOS'}</strong>
+                    <p>Quando a organização enviar o PDF LapTime de uma etapa, os tempos e resultados aparecerão neste gráfico automaticamente.</p>
+                    {isAdmin && <button type="button" className="race-import-open" onClick={() => setShowRaceImport(true)}><FileUp size={15} /> IMPORTAR PRIMEIRO PDF</button>}
+                  </div>
+                )}
+
+                {isAdmin && showRaceImport && (
+                  <div className="race-import-panel">
+                    <div className="race-import-heading">
+                      <div><div className="section-kicker">ADMINISTRADOR</div><h4>IMPORTAR RELATÓRIO <span>LAPTIME</span></h4></div>
+                      <FileText size={20} />
+                    </div>
+                    <form className="race-import-form" onSubmit={publishRacePdfImport}>
+                      <label>ETAPA
+                        <select value={raceImportRoundId} onChange={event => setRaceImportRoundId(event.target.value)} required>
+                          <option value="">Selecione a etapa...</option>
+                          {rounds.map(round => <option key={round.id} value={round.id}>ETAPA {String(round.round_number).padStart(2, '0')} · {round.venue || round.title}</option>)}
+                        </select>
+                      </label>
+                      <label>TIPO DE SESSÃO
+                        <select value={raceImportKind} onChange={event => setRaceImportKind(event.target.value as typeof raceImportKind)}>
+                          <option value="race">Corrida</option>
+                          <option value="qualifying">Classificação / tomada de tempo</option>
+                          <option value="practice">Treino</option>
+                          <option value="time_trial">Volta cronometrada</option>
+                          <option value="other">Outro</option>
+                        </select>
+                      </label>
+                      <label>NOME DA SESSÃO
+                        <input value={raceImportName} onChange={event => setRaceImportName(event.target.value)} minLength={2} maxLength={80} required />
+                      </label>
+                      <label className="race-pdf-file">
+                        <span>ARQUIVO PDF · ATÉ 15 MB</span>
+                        <input type="file" accept="application/pdf,.pdf" onChange={handleRacePdfSelect} disabled={raceImportParsing || raceImportSaving} />
+                      </label>
+                      {raceImportParsing && <div className="race-import-status"><Activity size={15} /> LENDO O PDF E IDENTIFICANDO OS RESULTADOS...</div>}
+                      {raceImportFile && !raceImportParsing && raceImportRows.length > 0 && (
+                        <div className="race-import-recognition">
+                          <Check size={15} /> {raceImportRows.length} pilotos reconhecidos em {raceImportPages} página(s) · {raceImportFile.name}
+                        </div>
+                      )}
+                      {raceImportTitle && <div className="race-import-report-title">Relatório: {raceImportTitle}</div>}
+                      {raceImportError && <div className="race-import-error"><AlertTriangle size={15} /> {raceImportError}</div>}
+                      {raceImportRows.length > 0 && (
+                        <div className="race-import-preview">
+                          <div className="race-import-preview-head">
+                            <strong>CONFERÊNCIA DOS RESULTADOS</strong>
+                            <small>Confira principalmente os pilotos que ficaram sem associação automática.</small>
+                          </div>
+                          <div className="table-wrap race-import-table-wrap">
+                            <table>
+                              <thead><tr><th>POS.</th><th>KART</th><th>NOME NO PDF</th><th>MELHOR VOLTA</th><th>VOLTAS</th><th>ASSOCIAR AO PILOTO</th></tr></thead>
+                              <tbody>
+                                {raceImportRows.map((row, index) => (
+                                  <tr key={row.position + '-' + row.kartNumber}>
+                                    <td>{row.position}</td>
+                                    <td>{row.kartNumber}</td>
+                                    <td>{row.reportedDriverName}</td>
+                                    <td className="race-import-time">{formatLapTime(row.bestLapMs)}</td>
+                                    <td>{row.lapsCompleted}</td>
+                                    <td>
+                                      <select value={row.driverId} onChange={event => updateRaceImportDriver(index, event.target.value)}>
+                                        <option value="">Selecione o piloto...</option>
+                                        {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
+                                      </select>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          <div className="race-import-mapping-count">
+                            {raceImportRows.filter(row => row.driverId).length} de {raceImportRows.length} pilotos associados
+                          </div>
+                        </div>
+                      )}
+                      <div className="race-import-actions">
+                        <button type="button" className="circuit-tool-button" onClick={() => {
+                          setShowRaceImport(false)
+                          setRaceImportFile(null)
+                          setRaceImportRows([])
+                          setRaceImportHash('')
+                          setRaceImportTitle('')
+                          setRaceImportPages(0)
+                          setRaceImportError('')
+                        }} disabled={raceImportSaving}>CANCELAR</button>
+                        <button type="submit" className="primary-btn" disabled={raceImportSaving || raceImportParsing || !raceImportFile || raceImportRows.length === 0 || raceImportRows.some(row => !row.driverId) || new Set(raceImportRows.map(row => row.driverId)).size !== raceImportRows.length}>
+                          <Check size={15} /> {raceImportSaving ? 'PUBLICANDO RESULTADOS...' : 'CONFIRMAR IMPORTAÇÃO'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
               </section>
 
               <section className="dashboard-grid">
