@@ -76,3 +76,12 @@ A aba **Etapas & Circuitos** exibe o mapa de cada kartódromo associado à etapa
 Pilotos recebem um código individual configurado pela administração na área **Configurar acesso dos pilotos**. A administração pode gerar ou redefinir o código e deve compartilhá-lo privadamente com o respectivo piloto. O banco guarda somente um hash bcrypt do código; o envio de cada marcação valida o código no servidor. Sem um código válido, a função RPC recusa a gravação.
 
 As marcações incluem incidentes, picos de velocidade informados manualmente, ultrapassagens, pontos de frenagem e referências de curva. As contribuições aparecem publicamente, com atualização automática periódica. Elas são anotações dos participantes, não telemetria medida pelo kartódromo.
+
+
+## Área do Piloto e perfis públicos
+
+A navegação mostra o estado **PÚBLICO** para visitantes e **PILOTO** após autenticação com o código individual. A mesma credencial gerenciada pela organização libera a Área do Piloto e as contribuições no circuito.
+
+Na Área do Piloto, cada participante pode alterar seu apelido público, biografia e usuário do Instagram. Essas informações aparecem nos cartões públicos e na identificação da classificação. Nome oficial, número do kart, escuderia, pontuação, vitórias e foto permanecem sob controle da administração.
+
+A migração `supabase/010_pilot_public_profiles.sql` adiciona os campos públicos e uma função RPC protegida pelo código individual. O código é comparado no banco com seu hash; não há atualização direta de dados oficiais pelos pilotos.
