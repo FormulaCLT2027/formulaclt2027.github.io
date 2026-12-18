@@ -1236,7 +1236,7 @@ function App() {
       p_round_id: raceImportRoundId,
       p_session_name: raceImportName.trim(),
       p_session_kind: raceImportKind,
-      p_report_title: raceImportTitle || null,
+      p_report_title: raceImportTitle || raceImportFile.name.replace(/\.pdf$/i, ''),
       p_report_file_name: raceImportFile.name.slice(0, 220),
       p_report_storage_path: storagePath,
       p_report_sha256: raceImportHash,
