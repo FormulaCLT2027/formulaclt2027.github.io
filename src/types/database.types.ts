@@ -14,6 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      circuit_annotations: {
+        Row: {
+          annotation_type: string
+          created_at: string
+          description: string
+          driver_id: string
+          id: string
+          round_id: string
+          speed_kmh: number | null
+          x_pct: number
+          y_pct: number
+        }
+        ComputedFields: never
+        Insert: {
+          annotation_type: string
+          created_at?: string
+          description: string
+          driver_id: string
+          id?: string
+          round_id: string
+          speed_kmh?: number | null
+          x_pct: number
+          y_pct: number
+        }
+        Update: {
+          annotation_type?: string
+          created_at?: string
+          description?: string
+          driver_id?: string
+          id?: string
+          round_id?: string
+          speed_kmh?: number | null
+          x_pct?: number
+          y_pct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circuit_annotations_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circuit_annotations_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drivers: {
         Row: {
           active: boolean
@@ -94,6 +146,8 @@ export type Database = {
       }
       rounds: {
         Row: {
+          circuit_image_url: string | null
+          circuit_path: NonNullable<Json>
           created_at: string
           id: string
           race_date: string | null
@@ -104,6 +158,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          circuit_image_url?: string | null
+          circuit_path?: NonNullable<Json>
           created_at?: string
           id?: string
           race_date?: string | null
@@ -113,6 +169,8 @@ export type Database = {
           venue?: string | null
         }
         Update: {
+          circuit_image_url?: string | null
+          circuit_path?: NonNullable<Json>
           created_at?: string
           id?: string
           race_date?: string | null
@@ -127,8 +185,8 @@ export type Database = {
         Row: {
           color: string
           created_at: string
-          id: string
           icon_url: string | null
+          id: string
           image_url: string | null
           name: string
         }
@@ -136,16 +194,16 @@ export type Database = {
         Insert: {
           color?: string
           created_at?: string
-          id?: string
           icon_url?: string | null
+          id?: string
           image_url?: string | null
           name: string
         }
         Update: {
           color?: string
           created_at?: string
-          id?: string
           icon_url?: string | null
+          id?: string
           image_url?: string | null
           name?: string
         }
@@ -167,6 +225,29 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      submit_circuit_annotation: {
+        Args: {
+          p_annotation_type: string
+          p_description: string
+          p_driver_id: string
+          p_round_id: string
+          p_speed_kmh?: number
+          p_voter_key: string
+          p_x_pct: number
+          p_y_pct: number
+        }
+        Returns: {
+          annotation_type: string
+          created_at: string
+          description: string
+          driver_id: string
+          id: string
+          round_id: string
+          speed_kmh: number
+          x_pct: number
+          y_pct: number
+        }[]
+      }
       submit_fan_comment: {
         Args: {
           p_body: string
