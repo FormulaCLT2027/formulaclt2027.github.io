@@ -225,8 +225,13 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_driver_circuit_access: {
+        Args: { p_access_code: string; p_driver_id: string }
+        Returns: boolean
+      }
       submit_circuit_annotation: {
         Args: {
+          p_access_code: string
           p_annotation_type: string
           p_description: string
           p_driver_id: string
@@ -265,6 +270,10 @@ export type Database = {
       }
       toggle_driver_fan_vote: {
         Args: { p_driver_id: string; p_reaction: string; p_voter_key: string }
+        Returns: boolean
+      }
+      verify_circuit_pilot_access: {
+        Args: { p_access_code: string; p_driver_id: string }
         Returns: boolean
       }
     }
