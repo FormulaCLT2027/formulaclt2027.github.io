@@ -4,3 +4,209 @@
 @media(max-width:430px){.season-label{display:none}.hero{min-height:325px}.hero h1{font-size:54px}.hero-actions{gap:12px}.primary-btn{padding:12px;font-size:8px}.text-btn{font-size:8px}.stats-grid{gap:8px}.stat-card{padding:12px;min-height:100px}.stat-top{font-size:7px}.stat-value{font-size:29px}.stat-name{font-size:22px}.panel{padding:14px}.panel-header h3{font-size:19px}.view-all{font-size:7px}.rounds-grid{gap:7px}.round-card{padding:10px 8px}.round-card strong{font-size:14px}footer{font-size:7px;gap:12px}.page-heading h1{font-size:39px}.team-grid{grid-template-columns:1fr}.round-heading{align-items:flex-start;flex-direction:column}.round-details{flex-direction:column;gap:8px}.round-edit{grid-template-columns:1fr}.round-index strong{font-size:30px}.round-index{height:60px}.round-row{grid-template-columns:58px 1fr}.login-modal{padding:24px}}
 
 .score-input{width:66px;height:29px;background:#111216;border:1px solid #3a3d45;border-radius:3px;color:#eee;text-align:right;padding:0 6px;font-family:'Barlow Condensed';font-size:15px;font-weight:800;outline:none}.score-input:focus{border-color:#b34c55}.points-input{color:#f0c96c}
+
+
+/* Team roster management: assign existing drivers without duplicate registrations */
+.team-card.team-roster-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px;
+  position: relative;
+}
+.team-roster-card .team-emblem {
+  width: 100%;
+  height: 112px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+}
+.team-roster-card .team-emblem img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  padding: 12px;
+}
+.team-roster-card .team-info {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.team-roster-card .team-info > strong {
+  color: #f2f3f5;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.team-roster-card .team-info > span {
+  color: #9299a6;
+  font-size: 10px;
+}
+.team-roster-list {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid #30343d;
+}
+.team-roster-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid #303640;
+  border-radius: 5px;
+  background: rgba(255,255,255,.025);
+}
+.team-roster-identity {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.team-roster-identity b {
+  overflow: hidden;
+  color: #e7e9ed;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-roster-identity small {
+  color: #8993a1;
+  font-size: 8px;
+}
+.team-roster-remove {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 1px solid #45414a;
+  border-radius: 4px;
+  background: rgba(255,255,255,.025);
+  color: #aeb6c2;
+  font-size: 8px;
+  font-weight: 800;
+  transition: .16s ease;
+}
+.team-roster-remove:hover:not(:disabled) {
+  color: #ff9aa2;
+  border-color: #87414b;
+  background: rgba(225,45,59,.08);
+}
+.team-roster-remove:disabled {
+  cursor: wait;
+  opacity: .5;
+}
+.team-roster-empty {
+  padding: 13px 10px;
+  border: 1px dashed #3a414d;
+  border-radius: 5px;
+  color: #8993a1;
+  font-size: 9px;
+  text-align: center;
+}
+.team-assign {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid #333d4a;
+  border-radius: 6px;
+  background: rgba(8,11,16,.45);
+}
+.team-assign label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: #aab3c0;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+.team-assign select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid #394351;
+  border-radius: 4px;
+  outline: none;
+  background: #0d1118;
+  color: #edf0f4;
+  font: 10px Inter, sans-serif;
+}
+.team-assign select:focus {
+  border-color: #e34a58;
+  box-shadow: 0 0 0 3px rgba(237,41,57,.09);
+}
+.team-assign select:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+.team-assign-button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid rgba(237,41,57,.45);
+  border-radius: 4px;
+  background: linear-gradient(110deg,rgba(237,41,57,.2),rgba(237,41,57,.08));
+  color: #ffb3ba;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .5px;
+  white-space: nowrap;
+  transition: .16s ease;
+}
+.team-assign-button:hover:not(:disabled) {
+  border-color: #ef5361;
+  background: rgba(237,41,57,.2);
+  color: #fff;
+}
+.team-assign-button:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+}
+.team-assign > small {
+  grid-column: 1 / -1;
+  color: #7f8b9b;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.team-roster-card .team-image-upload {
+  margin-top: 0;
+}
+.team-roster-card .team-remove-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  margin: 0;
+  border-color: rgba(255,255,255,.2);
+  background: rgba(8,10,14,.78);
+  backdrop-filter: blur(8px);
+}
+@media (max-width: 480px) {
+  .team-assign {
+    grid-template-columns: 1fr;
+  }
+  .team-assign-button {
+    width: 100%;
+  }
+  .team-roster-remove span {
+    display: none;
+  }
+}
