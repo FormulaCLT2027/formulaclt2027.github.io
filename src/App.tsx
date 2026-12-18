@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
-  MapPin, AlertTriangle, ArrowLeftRight, Route
+  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import type { Json } from './types/database.types'
@@ -17,6 +17,10 @@ type Driver = {
   wins: number
   active: boolean
   photo_url: string | null
+  nickname: string | null
+  bio: string | null
+  instagram_handle: string | null
+  profile_updated_at: string | null
 }
 type Team = { id: string; name: string; color: string; image_url: string | null; icon_url: string | null }
 type Round = {
@@ -81,7 +85,7 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans'
+type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans' | 'pilot'
 
 type FanStats = {
   likes: number
@@ -180,6 +184,10 @@ function App() {
   const [circuitAccessDriverId, setCircuitAccessDriverId] = useState('')
   const [circuitAccessCode, setCircuitAccessCode] = useState('')
   const [circuitAccessSaving, setCircuitAccessSaving] = useState(false)
+  const [pilotProfileNickname, setPilotProfileNickname] = useState('')
+  const [pilotProfileBio, setPilotProfileBio] = useState('')
+  const [pilotProfileInstagram, setPilotProfileInstagram] = useState('')
+  const [pilotProfileSaving, setPilotProfileSaving] = useState(false)
   const [circuitDescription, setCircuitDescription] = useState('')
   const [circuitSpeed, setCircuitSpeed] = useState('')
   const [circuitSubmitting, setCircuitSubmitting] = useState(false)
@@ -371,6 +379,8 @@ function App() {
   const nextRound = rounds.find(round => round.status === 'upcoming') || rounds.find(round => round.status !== 'completed')
   const selectedCircuitRound = rounds.find(round => round.id === selectedCircuitRoundId) || rounds[0] || null
   const selectedCircuitAnnotation = circuitAnnotations.find(item => item.id === activeCircuitAnnotationId) || null
+  const activePilotProfile = drivers.find(driver => driver.id === circuitDriverId) || null
+  const activePilotPosition = activePilotProfile ? sortedDrivers.findIndex(driver => driver.id === activePilotProfile.id) + 1 : 0
   const leader = sortedDrivers[0]
   const fanLeaderboard = useMemo(() => [...drivers]
     .map(driver => ({ driver, stats: fanStats[driver.id] || EMPTY_FAN_STATS }))
@@ -904,7 +914,11 @@ function App() {
       notify(error ? 'Não foi possível validar o acesso: ' + error.message : 'Código inválido. Confira com a organização.')
     } else {
       setCircuitPilotVerified(true)
-      notify('Acesso de piloto liberado. Você já pode registrar pontos na pista.')
+      const driver = drivers.find(item => item.id === circuitDriverId)
+      setPilotProfileNickname(driver?.nickname || '')
+      setPilotProfileBio(driver?.bio || '')
+      setPilotProfileInstagram(driver?.instagram_handle || '')
+      notify('Acesso de piloto liberado. Seu perfil e a área interativa estão disponíveis.')
     }
     setCircuitPilotVerifying(false)
   }
@@ -916,6 +930,9 @@ function App() {
     setCircuitAnnotationPoint(null)
     setCircuitDescription('')
     setCircuitSpeed('')
+    setPilotProfileNickname('')
+    setPilotProfileBio('')
+    setPilotProfileInstagram('')
     notify('Sessão de piloto encerrada.')
   }
 
@@ -951,6 +968,48 @@ function App() {
       notify('Código individual definido para ' + (pilot?.full_name || 'o piloto') + '. Compartilhe-o em particular.')
     }
     setCircuitAccessSaving(false)
+  }
+
+  async function savePilotPublicProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
+      notify('Entre novamente com seu código individual para editar o perfil.')
+      return
+    }
+
+    const nickname = pilotProfileNickname.trim()
+    const bio = pilotProfileBio.trim()
+    const instagram = pilotProfileInstagram.trim().replace(/^@/, '')
+
+    if (nickname && (nickname.length < 2 || nickname.length > 24)) {
+      notify('O apelido deve ter de 2 a 24 caracteres.')
+      return
+    }
+    if (bio.length > 500) {
+      notify('A biografia pode ter no máximo 500 caracteres.')
+      return
+    }
+    if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) {
+      notify('Informe somente seu usuário do Instagram, sem URL.')
+      return
+    }
+
+    setPilotProfileSaving(true)
+    const { error } = await supabase.rpc('update_driver_public_profile', {
+      p_driver_id: circuitDriverId,
+      p_access_code: circuitPilotCode,
+      p_nickname: nickname,
+      p_bio: bio,
+      p_instagram_handle: instagram,
+    })
+
+    if (error) {
+      notify('Não foi possível salvar seu perfil: ' + error.message)
+    } else {
+      await loadData()
+      notify('Perfil atualizado e publicado no site!')
+    }
+    setPilotProfileSaving(false)
   }
 
   function handleCircuitMapClick(event: ReactMouseEvent<HTMLDivElement>) {
@@ -1080,10 +1139,22 @@ function App() {
     setMobileOpen(false)
   }
 
+  function selectCircuitPilot(driverId: string) {
+    setCircuitDriverId(driverId)
+    setCircuitPilotCode('')
+    setCircuitPilotVerified(false)
+    const driver = drivers.find(item => item.id === driverId)
+    setPilotProfileNickname(driver?.nickname || '')
+    setPilotProfileBio(driver?.bio || '')
+    setPilotProfileInstagram(driver?.instagram_handle || '')
+    setCircuitAnnotationPoint(null)
+  }
+
   const navItems = [
     { page: 'overview' as Page, label: 'Visão geral', icon: Gauge },
     { page: 'standings' as Page, label: 'Classificação', icon: Trophy },
     { page: 'people' as Page, label: 'Pilotos & equipes', icon: Users },
+    { page: 'pilot' as Page, label: 'Área do Piloto', icon: UserRound },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
     { page: 'fans' as Page, label: 'Torcida', icon: Heart },
   ]
@@ -1123,6 +1194,7 @@ function App() {
           <div className="topbar-right">
             {demoMode && <span className="mode-label">MODO DE CONFIGURAÇÃO</span>}
             {isAdmin && <span className="admin-session"><Shield size={13} /> ADMIN</span>}
+            {circuitPilotVerified && activePilotProfile && <span className="admin-session pilot-topbar-session"><UserRound size={13} /> {activePilotProfile.full_name.toUpperCase()}</span>}
             <span className="season-label">TEMPORADA 2027</span><div className="avatar">CLT</div>
           </div>
         </header>
@@ -1209,6 +1281,9 @@ function App() {
                         <div className="driver-card-info">
                           <div className="driver-team-label"><span style={{ background: team?.color || '#697386' }} />{team?.name || 'SEM EQUIPE'}</div>
                           <h3>{driver.full_name}</h3>
+                          {driver.nickname && <div className="driver-card-nickname">“{driver.nickname}”</div>}
+                          {driver.bio && <p className="driver-card-bio">{driver.bio}</p>}
+                          {driver.instagram_handle && <a className="driver-card-instagram" href={'https://www.instagram.com/' + driver.instagram_handle + '/'} target="_blank" rel="noreferrer"><Instagram size={12} /> @{driver.instagram_handle}</a>}
                           <div className="driver-card-stats">
                             <span><Trophy size={13} /> {driver.points} PTS</span>
                             <span><Flag size={13} /> {driver.wins} VITÓRIAS</span>
@@ -1599,6 +1674,135 @@ function App() {
             </>
           )}
 
+          {activePage === 'pilot' && (
+            <>
+              <PageHeading
+                kicker="PILOT PADDOCK"
+                title="ÁREA DO PILOTO"
+                description="Acesse seu perfil individual, atualize sua apresentação e acompanhe seus números na Fórmula CLT."
+              />
+
+              {circuitPilotVerified && activePilotProfile ? (
+                <>
+                  <section className="pilot-profile-hero panel">
+                    <div className="pilot-profile-avatar" style={{ background: teams.find(team => team.id === activePilotProfile.team_id)?.color || '#252c38' }}>
+                      {activePilotProfile.photo_url
+                        ? <img src={activePilotProfile.photo_url} alt={'Foto de ' + activePilotProfile.full_name} />
+                        : <UserRound size={42} />}
+                    </div>
+                    <div className="pilot-profile-hero-copy">
+                      <div className="section-kicker">PERFIL VERIFICADO</div>
+                      <h2>{activePilotProfile.full_name}</h2>
+                      {activePilotProfile.nickname && <div className="pilot-profile-nickname">“{activePilotProfile.nickname}”</div>}
+                      <div className="pilot-profile-tags">
+                        <span>KART #{activePilotProfile.kart_number}</span>
+                        <span>{teams.find(team => team.id === activePilotProfile.team_id)?.name || 'SEM ESCUDERIA'}</span>
+                        <span>POSIÇÃO {activePilotPosition > 0 ? String(activePilotPosition).padStart(2, '0') : '—'}</span>
+                      </div>
+                    </div>
+                    <button type="button" className="pilot-profile-logout" onClick={logoutCircuitPilot}><LogOut size={14} /> SAIR</button>
+                  </section>
+
+                  <section className="pilot-profile-stats">
+                    <article className="stat-card"><div className="stat-top"><span>PONTOS OFICIAIS</span><Trophy size={16} /></div><div className="stat-value">{activePilotProfile.points}</div><div className="stat-foot">Atualizados pela organização</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>VITÓRIAS</span><Flag size={16} /></div><div className="stat-value">{activePilotProfile.wins}</div><div className="stat-foot">Resultados oficiais</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>ESCUDERIA</span><Users size={16} /></div><div className="stat-value pilot-team-stat">{teams.find(team => team.id === activePilotProfile.team_id)?.name || '—'}</div><div className="stat-foot">Vínculo administrado pela organização</div></article>
+                  </section>
+
+                  <section className="panel pilot-profile-editor">
+                    <div className="panel-header">
+                      <div><div className="section-kicker">PERSONALIZAÇÃO</div><h3>MEU <span>PERFIL PÚBLICO</span></h3></div>
+                      <UserRound size={19} />
+                    </div>
+                    <form className="pilot-profile-form" onSubmit={savePilotPublicProfile}>
+                      <label>APELIDO / NOME DE EXIBIÇÃO
+                        <input value={pilotProfileNickname} onChange={event => setPilotProfileNickname(event.target.value)} minLength={2} maxLength={24} placeholder="Como quer ser conhecido no campeonato?" />
+                        <small>Opcional · de 2 a 24 caracteres</small>
+                      </label>
+                      <label>MINHA BIOGRAFIA
+                        <textarea value={pilotProfileBio} onChange={event => setPilotProfileBio(event.target.value)} maxLength={500} rows={4} placeholder="Conte um pouco sobre você, seu estilo de pilotagem ou seus objetivos na temporada..." />
+                        <small>{pilotProfileBio.length}/500 caracteres</small>
+                      </label>
+                      <label>INSTAGRAM
+                        <div className="pilot-instagram-input"><span>@</span><input value={pilotProfileInstagram} onChange={event => setPilotProfileInstagram(event.target.value.replace(/^@/, ''))} maxLength={30} placeholder="seu.usuario" /></div>
+                        <small>Informe somente o usuário, sem o link completo.</small>
+                      </label>
+                      <div className="pilot-profile-form-footer">
+                        <p>Seu nome oficial, número do kart, escuderia, pontos e vitórias continuam sob controle da organização. A foto também é atualizada pela administração.</p>
+                        <button type="submit" className="primary-btn" disabled={pilotProfileSaving}>
+                          <Check size={15} /> {pilotProfileSaving ? 'SALVANDO PERFIL...' : 'SALVAR MEU PERFIL'}
+                        </button>
+                      </div>
+                    </form>
+                  </section>
+                </>
+              ) : (
+                <section className="pilot-login-layout">
+                  <div className="panel pilot-login-card">
+                    <div className="pilot-login-icon"><Shield size={28} /></div>
+                    <div className="section-kicker">ACESSO INDIVIDUAL</div>
+                    <h2>ENTRE NA SUA ÁREA</h2>
+                    <p>Escolha seu cadastro e informe o código individual fornecido pela organização. Seu acesso libera somente o perfil daquele piloto.</p>
+                    <form className="pilot-login-form" onSubmit={verifyCircuitPilotAccess}>
+                      <label>SEU NOME
+                        <select value={circuitDriverId} onChange={event => selectCircuitPilot(event.target.value)} required>
+                          <option value="">Selecione seu cadastro...</option>
+                          {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
+                        </select>
+                      </label>
+                      <label>CÓDIGO INDIVIDUAL
+                        <input type="password" autoComplete="off" value={circuitPilotCode} onChange={event => setCircuitPilotCode(event.target.value.toUpperCase())} minLength={8} maxLength={24} placeholder="Digite seu código" required />
+                      </label>
+                      <button type="submit" className="primary-btn" disabled={circuitPilotVerifying || !circuitDriverId || !circuitPilotCode}>
+                        <LogIn size={15} /> {circuitPilotVerifying ? 'VALIDANDO...' : 'ENTRAR NA MINHA ÁREA'}
+                      </button>
+                    </form>
+                    <div className="pilot-login-note"><Shield size={14} /> O código é individual. Não compartilhe com outros participantes.</div>
+                  </div>
+                  <aside className="panel pilot-login-public">
+                    <div className="section-kicker">PERFIL DE PILOTO</div>
+                    <h3>O QUE VOCÊ PODE FAZER?</h3>
+                    <ul>
+                      <li>Definir seu apelido de exibição.</li>
+                      <li>Escrever sua biografia de piloto.</li>
+                      <li>Adicionar seu Instagram ao perfil público.</li>
+                      <li>Acompanhar pontos, vitórias e posição na classificação.</li>
+                      <li>Usar o mesmo código para contribuir no circuito interativo.</li>
+                    </ul>
+                    <p>O público pode ver essas informações, mas só você pode editar os campos pessoais usando seu código individual.</p>
+                  </aside>
+                </section>
+              )}
+
+              {isAdmin && (
+                <section className="panel pilot-admin-access">
+                  <div className="panel-header">
+                    <div><div className="section-kicker">CONTROLE DA ORGANIZAÇÃO</div><h3>GERENCIAR <span>CÓDIGOS DOS PILOTOS</span></h3></div>
+                    <Shield size={18} />
+                  </div>
+                  <form className="pilot-admin-access-form" onSubmit={saveCircuitPilotAccess}>
+                    <label>PILOTO
+                      <select value={circuitAccessDriverId} onChange={event => setCircuitAccessDriverId(event.target.value)} required>
+                        <option value="">Selecione um piloto...</option>
+                        {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
+                      </select>
+                    </label>
+                    <label>CÓDIGO INDIVIDUAL
+                      <input value={circuitAccessCode} onChange={event => setCircuitAccessCode(event.target.value.toUpperCase())} maxLength={24} minLength={8} placeholder="Gere um código para este piloto" required />
+                    </label>
+                    <div className="pilot-admin-code-actions">
+                      <button type="button" className="circuit-tool-button" onClick={generateCircuitPilotCode}><Zap size={13} /> GERAR CÓDIGO</button>
+                      <button type="submit" className="circuit-tool-button circuit-tool-save" disabled={circuitAccessSaving || !circuitAccessDriverId || !circuitAccessCode}>
+                        <Check size={13} /> {circuitAccessSaving ? 'SALVANDO...' : 'DEFINIR / REDEFINIR CÓDIGO'}
+                      </button>
+                    </div>
+                    <p>O código é armazenado somente como hash. Compartilhe-o diretamente com o piloto; para trocar, gere outro código e redefina o acesso. A mesma credencial libera o perfil e as marcações no circuito.</p>
+                  </form>
+                </section>
+              )}
+            </>
+          )}
+
           {activePage === 'calendar' && (
             <>
               <PageHeading kicker="ROAD TO THE TITLE" title="ETAPAS & CIRCUITOS" description="Calendário da temporada e mapas interativos dos kartódromos, com referências compartilhadas pelos pilotos." />
@@ -1783,7 +1987,7 @@ function App() {
                             <form className="circuit-pilot-login" onSubmit={verifyCircuitPilotAccess}>
                               <div className="circuit-pilot-login-heading"><Shield size={17} /><span><b>ÁREA EXCLUSIVA DOS PILOTOS</b><small>Entre com seu cadastro e código individual.</small></span></div>
                               <label>SEU CADASTRO
-                                <select value={circuitDriverId} onChange={event => setCircuitDriverId(event.target.value)} required>
+                                <select value={circuitDriverId} onChange={event => selectCircuitPilot(event.target.value)} required>
                                   <option value="">Selecione seu nome...</option>
                                   {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
                                 </select>
@@ -1989,7 +2193,7 @@ function DriverIdentity({ driver, team }: { driver: Driver; team: Team | undefin
           : <Flag size={12} />}
       </span>
       <span className="driver-stripe" style={{ background: team?.color || '#777' }} />
-      <span className="driver-identity-name">{driver.full_name}</span>
+      <span className="driver-identity-name">{driver.full_name}{driver.nickname && <small>{driver.nickname}</small>}</span>
     </div>
   )
 }
