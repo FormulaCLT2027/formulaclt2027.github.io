@@ -98,7 +98,7 @@ function formatRaceMetricValue(value: number, metric: RaceMetric) {
 }
 
 function normalizeDriverMatch(value: string) {
-  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
 const CIRCUIT_ANNOTATION_META: Record<CircuitAnnotationType, { label: string; symbol: string; color: string }> = {
