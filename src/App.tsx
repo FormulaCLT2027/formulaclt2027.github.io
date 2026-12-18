@@ -938,7 +938,7 @@ function App() {
 
   function generateCircuitPilotCode() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    const bytes = new Uint8Array(10)
+    const bytes = new Uint8Array(14)
     window.crypto.getRandomValues(bytes)
     setCircuitAccessCode(Array.from(bytes, value => alphabet[value % alphabet.length]).join(''))
   }
@@ -1194,7 +1194,8 @@ function App() {
           <div className="topbar-right">
             {demoMode && <span className="mode-label">MODO DE CONFIGURAÇÃO</span>}
             {isAdmin && <span className="admin-session"><Shield size={13} /> ADMIN</span>}
-            {circuitPilotVerified && activePilotProfile && <span className="admin-session pilot-topbar-session"><UserRound size={13} /> {activePilotProfile.full_name.toUpperCase()}</span>}
+            {circuitPilotVerified && activePilotProfile && <span className="admin-session pilot-topbar-session"><UserRound size={13} /> PILOTO · {activePilotProfile.full_name.toUpperCase()}</span>}
+            {!isAdmin && !circuitPilotVerified && <span className="public-session">PÚBLICO</span>}
             <span className="season-label">TEMPORADA 2027</span><div className="avatar">CLT</div>
           </div>
         </header>
