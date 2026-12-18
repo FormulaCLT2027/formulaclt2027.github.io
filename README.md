@@ -22,6 +22,10 @@ As migrações aplicadas estão versionadas em `supabase/`:
 - `002_split_admin_write_policies.sql`: separa a leitura pública das operações administrativas.
 - `003_team_brand_assets.sql`: adiciona imagens das escuderias e armazenamento público com envio protegido para administradores.
 - `004_driver_portrait_images.sql`: adiciona retratos dos pilotos e armazenamento público com envio protegido para administradores.
+- `005_fan_engagement.sql` e `006_fan_comments.sql`: curtidas, favoritos e comentários da torcida.
+- `007_team_mini_icons.sql`: emblemas compactos separados das imagens principais das escuderias.
+- `008_interactive_circuit_maps.sql`: mapas por etapa e marcações compartilhadas do circuito.
+- `009_circuit_pilot_access_codes.sql`: códigos individuais para liberar as contribuições dos pilotos.
 
 ## Primeiro administrador
 1. No Supabase, abra Authentication → Users.
@@ -63,3 +67,12 @@ A chave `sb_publishable_...` pode estar no frontend quando RLS está corretament
 A aba **Torcida** permite curtir e favoritar pilotos e publicar comentários associados a um piloto. Os comentários públicos exibem o nome informado pelo visitante, são limitados a 400 caracteres e têm intervalo mínimo de 30 segundos por identificador de navegador. A validação exige formato de nome e sobrenome, rejeita números e termos genéricos, mas não confirma a identidade civil do visitante. A administração pode excluir comentários pela própria aba.
 
 A migração \`supabase/006_fan_comments.sql\` cria a estrutura de comentários, limites de publicação e as permissões RLS. A tabela de limites e os identificadores dos visitantes ficam no schema privado; o público tem leitura dos comentários e publica somente pela função RPC validada.
+
+
+## Circuitos interativos
+
+A aba **Etapas & Circuitos** exibe o mapa de cada kartódromo associado à etapa. A administração pode publicar/trocar o mapa, desenhar o traçado e remover marcações. O público pode consultar o mapa e os registros, mas não tem permissão de inserção direta.
+
+Pilotos recebem um código individual configurado pela administração na área **Configurar acesso dos pilotos**. A administração pode gerar ou redefinir o código e deve compartilhá-lo privadamente com o respectivo piloto. O banco guarda somente um hash bcrypt do código; o envio de cada marcação valida o código no servidor. Sem um código válido, a função RPC recusa a gravação.
+
+As marcações incluem incidentes, picos de velocidade informados manualmente, ultrapassagens, pontos de frenagem e referências de curva. As contribuições aparecem publicamente, com atualização automática periódica. Elas são anotações dos participantes, não telemetria medida pelo kartódromo.
