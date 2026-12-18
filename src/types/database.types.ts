@@ -128,6 +128,7 @@ export type Database = {
           color: string
           created_at: string
           id: string
+          icon_url: string | null
           image_url: string | null
           name: string
         }
@@ -136,6 +137,7 @@ export type Database = {
           color?: string
           created_at?: string
           id?: string
+          icon_url?: string | null
           image_url?: string | null
           name: string
         }
@@ -143,6 +145,7 @@ export type Database = {
           color?: string
           created_at?: string
           id?: string
+          icon_url?: string | null
           image_url?: string | null
           name?: string
         }
