@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap, ImagePlus, UserRound, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send
+  Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -107,6 +107,8 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null)
   const [uploadingDriverId, setUploadingDriverId] = useState<string | null>(null)
+  const [teamDriverSelections, setTeamDriverSelections] = useState<Record<string, string>>({})
+  const [assigningDriverId, setAssigningDriverId] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [fanVoterKey, setFanVoterKey] = useState<string | null>(null)
   const [fanStats, setFanStats] = useState<Record<string, FanStats>>({})
@@ -418,6 +420,70 @@ function App() {
       setDriverTeam('')
       await loadData()
       notify('Piloto cadastrado.')
+    }
+  }
+
+  async function changeDriverTeam(driverId: string, nextTeamId: string | null) {
+    if (!supabase || !isAdmin) return
+
+    const driver = drivers.find(item => item.id === driverId)
+    if (!driver) {
+      notify('Não foi possível localizar esse piloto. Atualize a página e tente novamente.')
+      return
+    }
+    if (driver.team_id === nextTeamId) return
+
+    const currentTeam = teams.find(team => team.id === driver.team_id)
+    const nextTeam = teams.find(team => team.id === nextTeamId)
+
+    if (nextTeamId && driver.team_id) {
+      const confirmed = window.confirm(
+        driver.full_name + ' já está na escuderia ' + (currentTeam?.name || 'outra equipe') +
+        '. Deseja transferir o piloto para ' + (nextTeam?.name || 'a nova escuderia') + '?'
+      )
+      if (!confirmed) return
+    }
+
+    if (!nextTeamId) {
+      const confirmed = window.confirm(
+        'Deseja desvincular ' + driver.full_name + ' da escuderia ' +
+        (currentTeam?.name || 'atual') + '? O cadastro e os resultados do piloto serão mantidos.'
+      )
+      if (!confirmed) return
+    }
+
+    setAssigningDriverId(driverId)
+    try {
+      const { error } = await supabase
+        .from('drivers')
+        .update({ team_id: nextTeamId })
+        .eq('id', driverId)
+
+      if (error) {
+        notify('Não foi possível atualizar a escuderia: ' + error.message)
+        return
+      }
+
+      setTeamDriverSelections(current => ({
+        ...current,
+        ...(driver.team_id ? { [driver.team_id]: '' } : {}),
+        ...(nextTeamId ? { [nextTeamId]: '' } : {}),
+      }))
+      await loadData()
+
+      if (nextTeam) {
+        notify(
+          currentTeam
+            ? driver.full_name + ' transferido para ' + nextTeam.name + '.'
+            : driver.full_name + ' vinculado à escuderia ' + nextTeam.name + '.'
+        )
+      } else {
+        notify(driver.full_name + ' desvinculado da escuderia. O cadastro foi mantido.')
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Erro inesperado ao atualizar a escuderia.')
+    } finally {
+      setAssigningDriverId(null)
     }
   }
 
@@ -735,32 +801,114 @@ function App() {
                   {drivers.length === 0 && <div className="panel empty-state">Nenhum piloto cadastrado ainda.</div>}
                 </section>
               )
-                : <section className="team-grid">{teams.map(team => (
-                    <article className="panel team-card" key={team.id}>
-                      <div className="team-emblem" style={{ background: team.color }}>
-                        {team.image_url
-                          ? <img src={team.image_url} alt={'Imagem da escuderia ' + team.name} loading="lazy" />
-                          : <div className="team-placeholder"><Flag size={22} /><span>IDENTIDADE DA ESCUDERIA</span></div>}
-                      </div>
-                      <div className="team-info">
-                        <strong>{team.name}</strong>
-                        <span>{drivers.filter(driver => driver.team_id === team.id).length} piloto(s) inscrito(s)</span>
+                : <section className="team-grid">
+                  {teams.map(team => {
+                    const teamDrivers = drivers
+                      .filter(driver => driver.team_id === team.id)
+                      .sort((a, b) => a.full_name.localeCompare(b.full_name))
+                    const selectedDriverId = teamDriverSelections[team.id] || ''
+
+                    return (
+                      <article className="panel team-card team-roster-card" key={team.id}>
+                        <div className="team-emblem" style={{ background: team.color }}>
+                          {team.image_url
+                            ? <img src={team.image_url} alt={'Imagem da escuderia ' + team.name} loading="lazy" />
+                            : <div className="team-placeholder"><Flag size={22} /><span>IDENTIDADE DA ESCUDERIA</span></div>}
+                        </div>
+
+                        <div className="team-info">
+                          <strong>{team.name}</strong>
+                          <span>{teamDrivers.length} piloto(s) inscrito(s)</span>
+
+                          <div className="team-roster-list">
+                            {teamDrivers.length > 0 ? teamDrivers.map(driver => (
+                              <div className="team-roster-row" key={driver.id}>
+                                <div className="team-roster-identity">
+                                  <b>{driver.full_name}</b>
+                                  <small>Kart #{driver.kart_number}</small>
+                                </div>
+                                {isAdmin && (
+                                  <button
+                                    type="button"
+                                    className="team-roster-remove"
+                                    onClick={() => changeDriverTeam(driver.id, null)}
+                                    disabled={assigningDriverId === driver.id}
+                                    title={'Desvincular ' + driver.full_name + ' desta escuderia'}
+                                  >
+                                    <UserMinus size={13} />
+                                    <span>Desvincular</span>
+                                  </button>
+                                )}
+                              </div>
+                            )) : (
+                              <div className="team-roster-empty">Nenhum piloto vinculado a esta escuderia.</div>
+                            )}
+                          </div>
+
+                          {isAdmin && (
+                            <div className="team-assign">
+                              <label>
+                                ADICIONAR PILOTO JÁ CADASTRADO
+                                <select
+                                  value={selectedDriverId}
+                                  onChange={event => setTeamDriverSelections(current => ({
+                                    ...current,
+                                    [team.id]: event.target.value,
+                                  }))}
+                                  disabled={drivers.length === 0 || assigningDriverId !== null}
+                                >
+                                  <option value="">Selecione um piloto...</option>
+                                  {[...drivers]
+                                    .filter(driver => driver.team_id !== team.id)
+                                    .sort((a, b) => a.full_name.localeCompare(b.full_name))
+                                    .map(driver => {
+                                      const currentTeam = teams.find(item => item.id === driver.team_id)
+                                      return (
+                                        <option key={driver.id} value={driver.id}>
+                                          {driver.full_name} · Kart #{driver.kart_number}
+                                          {currentTeam ? ' — atualmente: ' + currentTeam.name : ' — sem escuderia'}
+                                        </option>
+                                      )
+                                    })}
+                                </select>
+                              </label>
+                              <button
+                                type="button"
+                                className="team-assign-button"
+                                onClick={() => selectedDriverId && changeDriverTeam(selectedDriverId, team.id)}
+                                disabled={!selectedDriverId || assigningDriverId !== null}
+                              >
+                                <UserPlus size={14} />
+                                {assigningDriverId === selectedDriverId ? 'VINCULANDO...' : 'VINCULAR PILOTO'}
+                              </button>
+                              <small>O piloto será aproveitado do cadastro existente. Se já estiver em outra escuderia, você poderá confirmar a transferência.</small>
+                            </div>
+                          )}
+
+                          {isAdmin && (
+                            <label className="team-image-upload">
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                onChange={event => uploadTeamImage(team.id, event)}
+                                disabled={uploadingTeamId === team.id}
+                              />
+                              <ImagePlus size={14} />
+                              {uploadingTeamId === team.id ? 'ENVIANDO IMAGEM...' : team.image_url ? 'TROCAR IMAGEM DA ESCUDERIA' : 'ADICIONAR IMAGEM DA ESCUDERIA'}
+                            </label>
+                          )}
+                        </div>
+
                         {isAdmin && (
-                          <label className="team-image-upload">
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                              onChange={event => uploadTeamImage(team.id, event)}
-                              disabled={uploadingTeamId === team.id}
-                            />
-                            <ImagePlus size={14} />
-                            {uploadingTeamId === team.id ? 'ENVIANDO IMAGEM...' : team.image_url ? 'TROCAR IMAGEM DA ESCUDERIA' : 'ADICIONAR IMAGEM DA ESCUDERIA'}
-                          </label>
+                          <button className="icon-button danger team-remove-button" onClick={() => removeTeam(team.id)} title="Remover equipe">
+                            <Trash2 size={15} />
+                          </button>
                         )}
-                      </div>
-                      {isAdmin && <button className="icon-button danger" onClick={() => removeTeam(team.id)} title="Remover equipe"><Trash2 size={15} /></button>}
-                    </article>
-                  ))}{teams.length === 0 && <div className="panel empty-state">Nenhuma equipe cadastrada ainda.</div>}</section>}
+                      </article>
+                    )
+                  })}
+                  {teams.length === 0 && <div className="panel empty-state">Nenhuma equipe cadastrada ainda.</div>}
+                </section>}
             </>
           )}
 
