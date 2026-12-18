@@ -69,35 +69,47 @@ export type Database = {
       drivers: {
         Row: {
           active: boolean
+          bio: string | null
           created_at: string
           full_name: string
           id: string
+          instagram_handle: string | null
           kart_number: string
+          nickname: string | null
           photo_url: string | null
           points: number
+          profile_updated_at: string | null
           team_id: string | null
           wins: number
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          bio?: string | null
           created_at?: string
           full_name: string
           id?: string
+          instagram_handle?: string | null
           kart_number: string
+          nickname?: string | null
           photo_url?: string | null
           points?: number
+          profile_updated_at?: string | null
           team_id?: string | null
           wins?: number
         }
         Update: {
           active?: boolean
+          bio?: string | null
           created_at?: string
           full_name?: string
           id?: string
+          instagram_handle?: string | null
           kart_number?: string
+          nickname?: string | null
           photo_url?: string | null
           points?: number
+          profile_updated_at?: string | null
           team_id?: string | null
           wins?: number
         }
@@ -270,6 +282,16 @@ export type Database = {
       }
       toggle_driver_fan_vote: {
         Args: { p_driver_id: string; p_reaction: string; p_voter_key: string }
+        Returns: boolean
+      }
+      update_driver_public_profile: {
+        Args: {
+          p_access_code: string
+          p_bio: string
+          p_driver_id: string
+          p_instagram_handle: string
+          p_nickname: string
+        }
         Returns: boolean
       }
       verify_circuit_pilot_access: {
