@@ -1013,7 +1013,7 @@ function App() {
                                     : <Flag size={15} />}
                                 </span>
                                 <span className="team-icon-upload-copy">
-                                  <b>{uploadingTeamIconId === team.id ? 'ENVIANDO MINI-Ícone...' : team.icon_url ? 'TROCAR MINI-ÍCONE' : 'ADICIONAR MINI-Ícone'}</b>
+                                  <b>{uploadingTeamIconId === team.id ? 'ENVIANDO MINI-ÍCONE...' : team.icon_url ? 'TROCAR MINI-ÍCONE' : 'ADICIONAR MINI-ÍCONE'}</b>
                                   <small>Emblema separado para listas e cartões · até 1 MB</small>
                                 </span>
                                 <ImagePlus size={15} />
