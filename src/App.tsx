@@ -211,7 +211,8 @@ function App() {
     } else {
       setDrivers((driverResult.data || []) as Driver[])
       setTeams((teamResult.data || []) as Team[])
-      setRounds(((roundResult.data || []) as Round[]).length ? (roundResult.data as Round[]) : DEFAULT_ROUNDS)
+      const roundRows = (roundResult.data || []) as unknown as Round[]
+      setRounds(roundRows.length ? roundRows : DEFAULT_ROUNDS)
     }
     setLoading(false)
   }, [])
@@ -898,7 +899,7 @@ function App() {
       return
     }
 
-    const path = circuitPathDraft as unknown as Json
+    const path = circuitPathDraft as unknown as NonNullable<Json>
     const { error } = await supabase
       .from('rounds')
       .update({ circuit_path: path })
@@ -943,7 +944,7 @@ function App() {
       notify('A descrição deve ter entre 4 e 240 caracteres.')
       return
     }
-    const speedValue = circuitAnnotationType === 'speed' ? Number(circuitSpeed) : null
+    const speedValue = circuitAnnotationType === 'speed' ? Number(circuitSpeed) : undefined
     if (circuitAnnotationType === 'speed' && (!Number.isInteger(speedValue) || (speedValue as number) < 5 || (speedValue as number) > 150)) {
       notify('Informe um pico de velocidade entre 5 e 150 km/h.')
       return
@@ -958,7 +959,7 @@ function App() {
       p_x_pct: circuitAnnotationPoint.x,
       p_y_pct: circuitAnnotationPoint.y,
       p_description: description,
-      p_speed_kmh: speedValue,
+      ...(circuitAnnotationType === 'speed' ? { p_speed_kmh: speedValue as number } : {}),
     })
 
     if (error) {
@@ -1592,7 +1593,7 @@ function App() {
                               <circle key={'trace-' + index} cx={point.x * 10} cy={point.y * 10} r="9" fill={index === 0 ? '#ffffff' : '#f02f43'} stroke="#11151d" strokeWidth="4" />
                             ))}
                           </svg>
-                          {circuitAnnotations.map((annotation, index) => {
+                          {circuitAnnotations.map(annotation => {
                             const meta = CIRCUIT_ANNOTATION_META[annotation.annotation_type]
                             return (
                               <button
