@@ -156,6 +156,121 @@ export type Database = {
           },
         ]
       }
+      race_results: {
+        Row: {
+          average_speed_kmh: number | null
+          best_lap_ms: number
+          best_lap_number: number | null
+          created_at: string
+          driver_id: string
+          gap_to_leader_ms: number | null
+          gap_to_next_ms: number | null
+          id: string
+          laps_completed: number
+          position: number
+          reported_driver_name: string
+          reported_kart_number: string
+          session_id: string
+          total_time_ms: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          average_speed_kmh?: number | null
+          best_lap_ms: number
+          best_lap_number?: number | null
+          created_at?: string
+          driver_id: string
+          gap_to_leader_ms?: number | null
+          gap_to_next_ms?: number | null
+          id?: string
+          laps_completed: number
+          position: number
+          reported_driver_name: string
+          reported_kart_number: string
+          session_id: string
+          total_time_ms?: number | null
+        }
+        Update: {
+          average_speed_kmh?: number | null
+          best_lap_ms?: number
+          best_lap_number?: number | null
+          created_at?: string
+          driver_id?: string
+          gap_to_leader_ms?: number | null
+          gap_to_next_ms?: number | null
+          id?: string
+          laps_completed?: number
+          position?: number
+          reported_driver_name?: string
+          reported_kart_number?: string
+          session_id?: string
+          total_time_ms?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_results_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_results_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "race_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      race_sessions: {
+        Row: {
+          id: string
+          imported_at: string
+          imported_by: string
+          report_file_name: string
+          report_sha256: string
+          report_storage_path: string
+          report_title: string | null
+          round_id: string
+          session_kind: string
+          session_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          imported_at?: string
+          imported_by: string
+          report_file_name: string
+          report_sha256: string
+          report_storage_path: string
+          report_title?: string | null
+          round_id: string
+          session_kind: string
+          session_name: string
+        }
+        Update: {
+          id?: string
+          imported_at?: string
+          imported_by?: string
+          report_file_name?: string
+          report_sha256?: string
+          report_storage_path?: string
+          report_title?: string | null
+          round_id?: string
+          session_kind?: string
+          session_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_sessions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rounds: {
         Row: {
           circuit_image_url: string | null
@@ -237,6 +352,19 @@ export type Database = {
         }[]
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      publish_laptime_import: {
+        Args: {
+          p_report_file_name: string
+          p_report_sha256: string
+          p_report_storage_path: string
+          p_report_title: string
+          p_results: Json
+          p_round_id: string
+          p_session_kind: string
+          p_session_name: string
+        }
+        Returns: string
+      }
       set_driver_circuit_access: {
         Args: { p_access_code: string; p_driver_id: string }
         Returns: boolean
