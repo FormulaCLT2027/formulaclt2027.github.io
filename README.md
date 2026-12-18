@@ -26,6 +26,8 @@ As migrações aplicadas estão versionadas em `supabase/`:
 - `007_team_mini_icons.sql`: emblemas compactos separados das imagens principais das escuderias.
 - `008_interactive_circuit_maps.sql`: mapas por etapa e marcações compartilhadas do circuito.
 - `009_circuit_pilot_access_codes.sql`: códigos individuais para liberar as contribuições dos pilotos.
+- `010_pilot_public_profiles.sql`: campos editáveis do perfil público do piloto, protegidos pelo código individual.
+- `011_laptime_race_analytics.sql`: importação administrativa de PDFs LapTime, resultados por etapa e leitura pública do gráfico de desempenho.
 
 ## Primeiro administrador
 1. No Supabase, abra Authentication → Users.
@@ -85,3 +87,14 @@ A navegação mostra o estado **PÚBLICO** para visitantes e **PILOTO** após au
 Na Área do Piloto, cada participante pode alterar seu apelido público, biografia e usuário do Instagram. Essas informações aparecem nos cartões públicos e na identificação da classificação. Nome oficial, número do kart, escuderia, pontuação, vitórias e foto permanecem sob controle da administração.
 
 A migração `supabase/010_pilot_public_profiles.sql` adiciona os campos públicos e uma função RPC protegida pelo código individual. O código é comparado no banco com seu hash; não há atualização direta de dados oficiais pelos pilotos.
+
+
+## Resultados e gráfico de desempenho LapTime
+
+Na **Visão Geral**, o painel **Evolução da Corrida** compara os pilotos ao longo das sessões importadas. É possível alternar entre melhor volta, velocidade média e posição final. O gráfico usa até os seis pilotos mais bem colocados na classificação oficial.
+
+A administração importa o PDF em **Visão Geral → Importar PDF LapTime**, seleciona etapa e tipo de sessão, revisa o reconhecimento das linhas e associa cada número de kart ao piloto cadastrado antes de confirmar. O sistema tenta associar automaticamente pelo número do kart e, como alternativa, pelo nome normalizado; a conferência manual continua obrigatória.
+
+O leitor atual reconhece relatórios LapTime com a tabela de resumo que contém posição, kart, categoria, nome, número/tempo da melhor volta, voltas concluídas, tempo total, diferenças e velocidade média. PDFs digitalizados sem camada de texto não são importados nesta versão. Se o kartódromo usar um layout diferente, uma amostra real do PDF deve ser usada para ajustar o leitor.
+
+O arquivo original é armazenado em um bucket privado. Os resultados publicados são de leitura pública; apenas a administração pode importar, e o banco bloqueia inserções diretas. Arquivos duplicados na mesma etapa são rejeitados por hash SHA-256. A importação não altera automaticamente pontos ou vitórias oficiais: essas regras continuam sob controle da organização.
