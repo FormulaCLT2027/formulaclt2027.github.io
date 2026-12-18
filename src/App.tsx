@@ -16,7 +16,7 @@ type Driver = {
   active: boolean
   photo_url: string | null
 }
-type Team = { id: string; name: string; color: string; image_url: string | null }
+type Team = { id: string; name: string; color: string; image_url: string | null; icon_url: string | null }
 type Round = {
   id: string
   round_number: number
@@ -24,6 +24,25 @@ type Round = {
   race_date: string | null
   venue: string | null
   status: 'upcoming' | 'completed' | 'postponed' | string
+}
+
+const TEAM_ICON_FILES: Record<string, string> = {
+  'ASTON MARTIN': 'aston-martin.svg',
+  AUDI: 'audi.svg',
+  FERRARI: 'ferrari.svg',
+  HAAS: 'haas.svg',
+  MCLAREN: 'mclaren.svg',
+  MERCEDES: 'mercedes.svg',
+  'RED BULL': 'red-bull.svg',
+}
+
+function getTeamIconSrc(team?: Team | null): string | undefined {
+  if (!team) return undefined
+  if (team.icon_url) return team.icon_url
+
+  const key = team.name.trim().toLocaleUpperCase('en-US')
+  const filename = TEAM_ICON_FILES[key]
+  return filename ? `${import.meta.env.BASE_URL}team-icons/${filename}` : undefined
 }
 
 const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
@@ -106,6 +125,7 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [saving, setSaving] = useState(false)
   const [uploadingTeamId, setUploadingTeamId] = useState<string | null>(null)
+  const [uploadingTeamIconId, setUploadingTeamIconId] = useState<string | null>(null)
   const [uploadingDriverId, setUploadingDriverId] = useState<string | null>(null)
   const [teamDriverSelections, setTeamDriverSelections] = useState<Record<string, string>>({})
   const [assigningDriverId, setAssigningDriverId] = useState<string | null>(null)
@@ -568,6 +588,79 @@ function App() {
     setUploadingTeamId(null)
   }
 
+  async function uploadTeamIcon(teamId: string, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !isAdmin) return
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+    if (!allowedTypes.includes(file.type)) {
+      notify('Use um mini-ícone PNG, JPG, WEBP ou SVG.')
+      return
+    }
+    if (file.size > 1024 * 1024) {
+      notify('O mini-ícone deve ter no máximo 1 MB.')
+      return
+    }
+
+    const extensionByType: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+      'image/svg+xml': 'svg',
+    }
+    const filePath = teamId + '/icons/' + Date.now() + '.' + extensionByType[file.type]
+    setUploadingTeamIconId(teamId)
+
+    const { error: uploadError } = await supabase.storage
+      .from('team-logos')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      })
+
+    if (uploadError) {
+      notify('Não foi possível enviar o mini-ícone: ' + uploadError.message)
+      setUploadingTeamIconId(null)
+      return
+    }
+
+    const { data } = supabase.storage.from('team-logos').getPublicUrl(filePath)
+    const { error: updateError } = await supabase
+      .from('teams')
+      .update({ icon_url: data.publicUrl })
+      .eq('id', teamId)
+
+    if (updateError) {
+      await supabase.storage.from('team-logos').remove([filePath])
+      notify('O ícone foi enviado, mas não foi possível vinculá-lo à escuderia.')
+    } else {
+      await loadData()
+      notify('Mini-ícone da escuderia atualizado.')
+    }
+    setUploadingTeamIconId(null)
+  }
+
+  async function resetTeamIcon(teamId: string) {
+    if (!supabase || !isAdmin) return
+    const team = teams.find(item => item.id === teamId)
+    if (!team?.icon_url) return
+    if (!window.confirm('Restaurar o mini-ícone padrão de ' + team.name + '?')) return
+
+    const { error } = await supabase
+      .from('teams')
+      .update({ icon_url: null })
+      .eq('id', teamId)
+
+    if (error) {
+      notify('Não foi possível restaurar o ícone: ' + error.message)
+    } else {
+      await loadData()
+      notify('Ícone padrão de ' + team.name + ' restaurado.')
+    }
+  }
+
   async function uploadDriverPhoto(driverId: string, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -763,8 +856,8 @@ function App() {
                             title={team?.name || 'Sem equipe'}
                             style={{ background: team?.color || '#252c38' }}
                           >
-                            {team?.image_url
-                              ? <img src={team.image_url} alt={'Escuderia ' + team.name} loading="lazy" />
+                            {getTeamIconSrc(team)
+                              ? <img src={getTeamIconSrc(team)} alt="" loading="lazy" />
                               : <Flag size={19} />}
                           </div>
                         </div>
@@ -817,7 +910,14 @@ function App() {
                         </div>
 
                         <div className="team-info">
-                          <strong>{team.name}</strong>
+                          <div className="team-title-row">
+                            <span className="team-card-mini-icon" style={{ background: team.color }}>
+                              {getTeamIconSrc(team)
+                                ? <img src={getTeamIconSrc(team)} alt="" loading="lazy" />
+                                : <Flag size={15} />}
+                            </span>
+                            <strong>{team.name}</strong>
+                          </div>
                           <span>{teamDrivers.length} piloto(s) inscrito(s)</span>
 
                           <div className="team-roster-list">
@@ -896,6 +996,39 @@ function App() {
                               <ImagePlus size={14} />
                               {uploadingTeamId === team.id ? 'ENVIANDO IMAGEM...' : team.image_url ? 'TROCAR IMAGEM DA ESCUDERIA' : 'ADICIONAR IMAGEM DA ESCUDERIA'}
                             </label>
+                          )}
+
+                          {isAdmin && (
+                            <div className="team-icon-admin">
+                              <label className="team-icon-upload">
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                  onChange={event => uploadTeamIcon(team.id, event)}
+                                  disabled={uploadingTeamIconId === team.id}
+                                />
+                                <span className="team-icon-upload-preview" style={{ background: team.color }}>
+                                  {getTeamIconSrc(team)
+                                    ? <img src={getTeamIconSrc(team)} alt="" loading="lazy" />
+                                    : <Flag size={15} />}
+                                </span>
+                                <span className="team-icon-upload-copy">
+                                  <b>{uploadingTeamIconId === team.id ? 'ENVIANDO MINI-Ícone...' : team.icon_url ? 'TROCAR MINI-ÍCONE' : 'ADICIONAR MINI-Ícone'}</b>
+                                  <small>Emblema separado para listas e cartões · até 1 MB</small>
+                                </span>
+                                <ImagePlus size={15} />
+                              </label>
+                              {team.icon_url && (
+                                <button
+                                  type="button"
+                                  className="team-icon-reset"
+                                  onClick={() => resetTeamIcon(team.id)}
+                                  disabled={uploadingTeamIconId === team.id}
+                                >
+                                  RESTAURAR EMBLEMA PADRÃO
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
 
@@ -992,8 +1125,8 @@ function App() {
                           ? <img src={driver.photo_url} alt={'Foto de ' + driver.full_name} loading="lazy" />
                           : <div className="driver-photo-placeholder"><UserRound size={38} /><span>FOTO DO PILOTO</span></div>}
                         <span className="fan-kart-number">#{driver.kart_number}</span>
-                        <span className="fan-team-emblem" title={team?.name || 'Sem equipe'}>
-                          {team?.image_url ? <img src={team.image_url} alt="" loading="lazy" /> : <Flag size={16} />}
+                        <span className="fan-team-emblem" title={team?.name || 'Sem equipe'} style={{ background: team?.color || '#252c38' }}>
+                          {getTeamIconSrc(team) ? <img src={getTeamIconSrc(team)} alt="" loading="lazy" /> : <Flag size={16} />}
                         </span>
                       </div>
                       <div className="fan-driver-info">
@@ -1193,8 +1326,8 @@ function DriverIdentity({ driver, team }: { driver: Driver; team: Team | undefin
         title={team?.name || 'Sem equipe'}
         style={{ background: team?.color || '#252c38' }}
       >
-        {team?.image_url
-          ? <img src={team.image_url} alt={team.name + ' - escuderia'} loading="lazy" />
+        {getTeamIconSrc(team)
+          ? <img src={getTeamIconSrc(team)} alt="" loading="lazy" />
           : <Flag size={12} />}
       </span>
       <span className="driver-stripe" style={{ background: team?.color || '#777' }} />
