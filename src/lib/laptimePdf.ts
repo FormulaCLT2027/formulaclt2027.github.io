@@ -200,7 +200,7 @@ export async function parseLapTimePdf(file: File): Promise<ParsedLapTimePdf> {
       page.cleanup()
     }
   } finally {
-    await document.destroy()
+    await loadingTask.destroy()
   }
 
   const rawTextPreview = allLines.join('\n')
