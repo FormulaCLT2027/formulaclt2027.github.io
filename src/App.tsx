@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
-  Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send
+  Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
+  MapPin, AlertTriangle, ArrowLeftRight, Route
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import type { Json } from './types/database.types'
 
 type Driver = {
   id: string
@@ -24,6 +26,29 @@ type Round = {
   race_date: string | null
   venue: string | null
   status: 'upcoming' | 'completed' | 'postponed' | string
+  circuit_image_url: string | null
+  circuit_path: CircuitPathPoint[]
+}
+type CircuitPathPoint = { x: number; y: number }
+type CircuitAnnotationType = 'incident' | 'speed' | 'overtake' | 'braking' | 'racing_line'
+type CircuitAnnotation = {
+  id: string
+  round_id: string
+  driver_id: string
+  annotation_type: CircuitAnnotationType
+  x_pct: number
+  y_pct: number
+  description: string
+  speed_kmh: number | null
+  created_at: string
+}
+
+const CIRCUIT_ANNOTATION_META: Record<CircuitAnnotationType, { label: string; symbol: string; color: string }> = {
+  incident: { label: 'Batida / incidente', symbol: '!', color: '#f05252' },
+  speed: { label: 'Pico de velocidade', symbol: '⚡', color: '#f4b942' },
+  overtake: { label: 'Ultrapassagem', symbol: '↗', color: '#40b6f4' },
+  braking: { label: 'Ponto de frenagem', symbol: 'B', color: '#a78bfa' },
+  racing_line: { label: 'Curva / referência', symbol: '↝', color: '#42c99a' },
 }
 
 const TEAM_ICON_FILES: Record<string, string> = {
@@ -52,6 +77,8 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   race_date: null,
   venue: null,
   status: 'upcoming',
+  circuit_image_url: null,
+  circuit_path: [],
 }))
 
 type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans'
@@ -112,6 +139,8 @@ function formatFanCommentDate(value: string) {
 function App() {
   const [activePage, setActivePage] = useState<Page>('overview')
   const [peopleTab, setPeopleTab] = useState<'drivers' | 'teams'>('drivers')
+  const [calendarTab, setCalendarTab] = useState<'calendar' | 'circuit'>('calendar')
+  const [selectedCircuitRoundId, setSelectedCircuitRoundId] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [drivers, setDrivers] = useState<Driver[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -140,6 +169,19 @@ function App() {
   const [commentFilterDriverId, setCommentFilterDriverId] = useState('all')
   const [commentSubmitting, setCommentSubmitting] = useState(false)
   const [commentError, setCommentError] = useState('')
+  const [circuitAnnotations, setCircuitAnnotations] = useState<CircuitAnnotation[]>([])
+  const [circuitLoading, setCircuitLoading] = useState(false)
+  const [circuitAnnotationPoint, setCircuitAnnotationPoint] = useState<CircuitPathPoint | null>(null)
+  const [circuitAnnotationType, setCircuitAnnotationType] = useState<CircuitAnnotationType>('incident')
+  const [circuitDriverId, setCircuitDriverId] = useState('')
+  const [circuitDescription, setCircuitDescription] = useState('')
+  const [circuitSpeed, setCircuitSpeed] = useState('')
+  const [circuitSubmitting, setCircuitSubmitting] = useState(false)
+  const [activeCircuitAnnotationId, setActiveCircuitAnnotationId] = useState('')
+  const [uploadingCircuitRoundId, setUploadingCircuitRoundId] = useState<string | null>(null)
+  const [circuitAspectRatio, setCircuitAspectRatio] = useState('16 / 9')
+  const [isDrawingCircuitPath, setIsDrawingCircuitPath] = useState(false)
+  const [circuitPathDraft, setCircuitPathDraft] = useState<CircuitPathPoint[]>([])
 
   const [teamName, setTeamName] = useState('')
   const [teamColor, setTeamColor] = useState('#e52d3b')
@@ -173,6 +215,27 @@ function App() {
     }
     setLoading(false)
   }, [])
+
+  const loadCircuitAnnotations = useCallback(async () => {
+    if (!supabase || !selectedCircuitRoundId) {
+      setCircuitAnnotations([])
+      setCircuitLoading(false)
+      return
+    }
+    setCircuitLoading(true)
+    const { data, error } = await supabase
+      .from('circuit_annotations')
+      .select('*')
+      .eq('round_id', selectedCircuitRoundId)
+      .order('created_at', { ascending: true })
+
+    if (error) {
+      setToast('Não foi possível carregar as marcações da pista: ' + error.message)
+    } else {
+      setCircuitAnnotations((data || []) as CircuitAnnotation[])
+    }
+    setCircuitLoading(false)
+  }, [selectedCircuitRoundId])
 
   const loadFanComments = useCallback(async () => {
     if (!supabase) return
@@ -237,6 +300,28 @@ function App() {
   }, [activePage, loadFanComments])
 
   useEffect(() => {
+    if (!rounds.length) return
+    if (!selectedCircuitRoundId || !rounds.some(round => round.id === selectedCircuitRoundId)) {
+      setSelectedCircuitRoundId(rounds[0].id)
+    }
+  }, [rounds, selectedCircuitRoundId])
+
+  useEffect(() => {
+    setCircuitAspectRatio('16 / 9')
+    setCircuitAnnotationPoint(null)
+    setActiveCircuitAnnotationId('')
+    setIsDrawingCircuitPath(false)
+    setCircuitPathDraft([])
+  }, [selectedCircuitRoundId])
+
+  useEffect(() => {
+    if (activePage !== 'calendar' || calendarTab !== 'circuit' || !selectedCircuitRoundId) return
+    loadCircuitAnnotations()
+    const refreshId = window.setInterval(loadCircuitAnnotations, 30000)
+    return () => window.clearInterval(refreshId)
+  }, [activePage, calendarTab, selectedCircuitRoundId, loadCircuitAnnotations])
+
+  useEffect(() => {
     if (activePage !== 'fans' || !fanVoterKey) return
     const refreshId = window.setInterval(() => {
       loadFanStats()
@@ -273,6 +358,8 @@ function App() {
     [drivers],
   )
   const nextRound = rounds.find(round => round.status === 'upcoming') || rounds.find(round => round.status !== 'completed')
+  const selectedCircuitRound = rounds.find(round => round.id === selectedCircuitRoundId) || rounds[0] || null
+  const selectedCircuitAnnotation = circuitAnnotations.find(item => item.id === activeCircuitAnnotationId) || null
   const leader = sortedDrivers[0]
   const fanLeaderboard = useMemo(() => [...drivers]
     .map(driver => ({ driver, stats: fanStats[driver.id] || EMPTY_FAN_STATS }))
@@ -728,6 +815,179 @@ function App() {
 
   function updateLocalRound(id: string, field: keyof Round, value: string) {
     setRounds(current => current.map(round => round.id === id ? { ...round, [field]: value } : round))
+  }
+
+  async function uploadCircuitMap(roundId: string, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !isAdmin) return
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      notify('Envie o mapa como PNG, JPG ou WEBP.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('A imagem do circuito deve ter no máximo 5 MB.')
+      return
+    }
+
+    const extensionByType: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+    }
+    const filePath = 'circuits/' + roundId + '/map-' + Date.now() + '.' + extensionByType[file.type]
+    setUploadingCircuitRoundId(roundId)
+
+    const { error: uploadError } = await supabase.storage
+      .from('team-logos')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      })
+
+    if (uploadError) {
+      notify('Não foi possível enviar a imagem do circuito: ' + uploadError.message)
+      setUploadingCircuitRoundId(null)
+      return
+    }
+
+    const { data } = supabase.storage.from('team-logos').getPublicUrl(filePath)
+    const { error: updateError } = await supabase
+      .from('rounds')
+      .update({ circuit_image_url: data.publicUrl, circuit_path: [] })
+      .eq('id', roundId)
+
+    if (updateError) {
+      await supabase.storage.from('team-logos').remove([filePath])
+      notify('A imagem foi enviada, mas não foi possível vinculá-la à etapa: ' + updateError.message)
+    } else {
+      setCircuitAnnotations([])
+      setCircuitPathDraft([])
+      setIsDrawingCircuitPath(false)
+      await loadData()
+      notify('Mapa do circuito publicado para esta etapa.')
+    }
+    setUploadingCircuitRoundId(null)
+  }
+
+  function handleCircuitMapClick(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!selectedCircuitRound?.circuit_image_url) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const point = {
+      x: Math.max(0, Math.min(100, Number((((event.clientX - rect.left) / rect.width) * 100).toFixed(2)))),
+      y: Math.max(0, Math.min(100, Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(2)))),
+    }
+
+    if (isDrawingCircuitPath) {
+      setCircuitPathDraft(current => [...current, point])
+      return
+    }
+
+    setCircuitAnnotationPoint(point)
+    setActiveCircuitAnnotationId('')
+  }
+
+  async function saveCircuitPath() {
+    if (!supabase || !isAdmin || !selectedCircuitRound) return
+    if (circuitPathDraft.length < 2) {
+      notify('Marque pelo menos dois pontos para desenhar o traçado.')
+      return
+    }
+
+    const path = circuitPathDraft as unknown as Json
+    const { error } = await supabase
+      .from('rounds')
+      .update({ circuit_path: path })
+      .eq('id', selectedCircuitRound.id)
+
+    if (error) {
+      notify('Não foi possível salvar o traçado: ' + error.message)
+    } else {
+      await loadData()
+      setIsDrawingCircuitPath(false)
+      notify('Traçado do circuito salvo.')
+    }
+  }
+
+  async function clearCircuitPath() {
+    if (!supabase || !isAdmin || !selectedCircuitRound) return
+    if (!window.confirm('Deseja remover o traçado desenhado sobre o mapa?')) return
+    const { error } = await supabase
+      .from('rounds')
+      .update({ circuit_path: [] })
+      .eq('id', selectedCircuitRound.id)
+
+    if (error) notify('Não foi possível remover o traçado: ' + error.message)
+    else {
+      await loadData()
+      setCircuitPathDraft([])
+      setIsDrawingCircuitPath(false)
+      notify('Traçado removido. A imagem do circuito foi mantida.')
+    }
+  }
+
+  async function submitCircuitAnnotation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !fanVoterKey || !selectedCircuitRound || !circuitAnnotationPoint) return
+
+    if (!circuitDriverId) {
+      notify('Selecione seu cadastro de piloto.')
+      return
+    }
+    const description = circuitDescription.trim()
+    if (description.length < 4 || description.length > 240) {
+      notify('A descrição deve ter entre 4 e 240 caracteres.')
+      return
+    }
+    const speedValue = circuitAnnotationType === 'speed' ? Number(circuitSpeed) : null
+    if (circuitAnnotationType === 'speed' && (!Number.isInteger(speedValue) || (speedValue as number) < 5 || (speedValue as number) > 150)) {
+      notify('Informe um pico de velocidade entre 5 e 150 km/h.')
+      return
+    }
+
+    setCircuitSubmitting(true)
+    const { error } = await supabase.rpc('submit_circuit_annotation', {
+      p_round_id: selectedCircuitRound.id,
+      p_driver_id: circuitDriverId,
+      p_voter_key: fanVoterKey,
+      p_annotation_type: circuitAnnotationType,
+      p_x_pct: circuitAnnotationPoint.x,
+      p_y_pct: circuitAnnotationPoint.y,
+      p_description: description,
+      p_speed_kmh: speedValue,
+    })
+
+    if (error) {
+      notify('Não foi possível publicar a marcação: ' + error.message)
+    } else {
+      setCircuitAnnotationPoint(null)
+      setCircuitDescription('')
+      setCircuitSpeed('')
+      await loadCircuitAnnotations()
+      notify('Marcação publicada no mapa para todos os visitantes.')
+    }
+    setCircuitSubmitting(false)
+  }
+
+  async function deleteCircuitAnnotation(annotationId: string) {
+    if (!supabase || !isAdmin) return
+    if (!window.confirm('Remover esta marcação do mapa?')) return
+    const { error } = await supabase
+      .from('circuit_annotations')
+      .delete()
+      .eq('id', annotationId)
+
+    if (error) {
+      notify('Não foi possível remover a marcação: ' + error.message)
+    } else {
+      setActiveCircuitAnnotationId('')
+      await loadCircuitAnnotations()
+      notify('Marcação removida.')
+    }
   }
 
   function navigate(page: Page) {
@@ -1256,9 +1516,278 @@ function App() {
 
           {activePage === 'calendar' && (
             <>
-              <PageHeading kicker="ROAD TO THE TITLE" title="CALENDÁRIO 2027" description="As 12 etapas da temporada. Datas e locais serão confirmados pela organização." />
-              {isAdmin && <div className="admin-hint"><Shield size={15} /> Modo administrador: edite data, local e situação de cada etapa e salve as alterações.</div>}
-              <section className="round-list">{rounds.map(round => <article className="panel round-row" key={round.id}><div className="round-index"><span>ETAPA</span><strong>{String(round.round_number).padStart(2, '0')}</strong></div><div className="round-main"><div className="round-heading"><h3>{round.title}</h3><span className={'status-pill ' + (round.status === 'completed' ? 'status-done' : round.status === 'postponed' ? 'status-delayed' : 'status-active')}>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</span></div>{isAdmin ? <div className="round-edit"><label>Data<input type="date" value={round.race_date || ''} onChange={event => updateLocalRound(round.id, 'race_date', event.target.value)} /></label><label>Local<input value={round.venue || ''} onChange={event => updateLocalRound(round.id, 'venue', event.target.value)} placeholder="Kartódromo / cidade" /></label><label>Situação<select value={round.status} onChange={event => updateLocalRound(round.id, 'status', event.target.value)}><option value="upcoming">A definir / próxima</option><option value="completed">Concluída</option><option value="postponed">Adiada</option></select></label><button className="save-round" onClick={() => saveRound(round)}><Check size={14} /> SALVAR</button></div> : <div className="round-details"><span><CalendarDays size={14} /> {round.race_date ? new Date(round.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span><span><Flag size={14} /> {round.venue || 'Local a definir'}</span></div>}</div></article>)}</section>
+              <PageHeading kicker="ROAD TO THE TITLE" title="ETAPAS & CIRCUITOS" description="Calendário da temporada e mapas interativos dos kartódromos, com referências compartilhadas pelos pilotos." />
+              {isAdmin && <div className="admin-hint"><Shield size={15} /> Modo administrador: edite as etapas, publique mapas, desenhe o traçado e modere as marcações dos pilotos.</div>}
+              <div className="tab-row circuit-tabs">
+                <button className={calendarTab === 'calendar' ? 'tab active-tab' : 'tab'} onClick={() => setCalendarTab('calendar')}>
+                  <CalendarDays size={15} /> CALENDÁRIO ({rounds.length})
+                </button>
+                <button className={calendarTab === 'circuit' ? 'tab active-tab' : 'tab'} onClick={() => setCalendarTab('circuit')}>
+                  <Route size={15} /> CIRCUITO INTERATIVO
+                </button>
+              </div>
+
+              {calendarTab === 'calendar' ? (
+                <section className="round-list">{rounds.map(round => <article className="panel round-row" key={round.id}><div className="round-index"><span>ETAPA</span><strong>{String(round.round_number).padStart(2, '0')}</strong></div><div className="round-main"><div className="round-heading"><h3>{round.title}</h3><span className={'status-pill ' + (round.status === 'completed' ? 'status-done' : round.status === 'postponed' ? 'status-delayed' : 'status-active')}>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</span></div>{isAdmin ? <div className="round-edit"><label>Data<input type="date" value={round.race_date || ''} onChange={event => updateLocalRound(round.id, 'race_date', event.target.value)} /></label><label>Local<input value={round.venue || ''} onChange={event => updateLocalRound(round.id, 'venue', event.target.value)} placeholder="Kartódromo / cidade" /></label><label>Situação<select value={round.status} onChange={event => updateLocalRound(round.id, 'status', event.target.value)}><option value="upcoming">A definir / próxima</option><option value="completed">Concluída</option><option value="postponed">Adiada</option></select></label><button className="save-round" onClick={() => saveRound(round)}><Check size={14} /> SALVAR</button></div> : <div className="round-details"><span><CalendarDays size={14} /> {round.race_date ? new Date(round.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span><span><Flag size={14} /> {round.venue || 'Local a definir'}</span></div>}</div></article>)}</section>
+              ) : (
+                <section className="circuit-explorer">
+                  <div className="panel circuit-toolbar">
+                    <div className="circuit-round-heading">
+                      <div>
+                        <div className="section-kicker">TRACK SELECTOR</div>
+                        <h3>ESCOLHA A ETAPA</h3>
+                      </div>
+                      <select value={selectedCircuitRound?.id || ''} onChange={event => setSelectedCircuitRoundId(event.target.value)} disabled={!rounds.length}>
+                        {rounds.map(round => (
+                          <option key={round.id} value={round.id}>
+                            ETAPA {String(round.round_number).padStart(2, '0')} · {round.venue || 'LOCAL A DEFINIR'}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {selectedCircuitRound && (
+                      <div className="circuit-meta">
+                        <span><Flag size={13} /> {selectedCircuitRound.venue || 'Kartódromo a definir'}</span>
+                        <span><CalendarDays size={13} /> {selectedCircuitRound.race_date ? new Date(selectedCircuitRound.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span>
+                        <span><MapPin size={13} /> ETAPA {String(selectedCircuitRound.round_number).padStart(2, '0')}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {selectedCircuitRound?.circuit_image_url ? (
+                    <div className="circuit-layout-grid">
+                      <div className="panel circuit-map-panel">
+                        <div className="panel-header circuit-map-header">
+                          <div>
+                            <div className="section-kicker">INTERACTIVE TRACK MAP</div>
+                            <h3>MAPA DO CIRCUITO <span>· ETAPA {String(selectedCircuitRound.round_number).padStart(2, '0')}</span></h3>
+                          </div>
+                          <span className="circuit-live-indicator"><span /> COMPARTILHADO</span>
+                        </div>
+                        <div
+                          className={'circuit-map-canvas ' + (isDrawingCircuitPath ? 'is-drawing' : '')}
+                          style={{ aspectRatio: circuitAspectRatio }}
+                          onClick={handleCircuitMapClick}
+                          role="application"
+                          aria-label="Mapa interativo do circuito. Clique para adicionar uma marcação."
+                        >
+                          <img
+                            src={selectedCircuitRound.circuit_image_url}
+                            alt={'Mapa do circuito da etapa ' + selectedCircuitRound.round_number}
+                            onLoad={event => setCircuitAspectRatio(event.currentTarget.naturalWidth + ' / ' + event.currentTarget.naturalHeight)}
+                          />
+                          <svg className="circuit-map-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+                            {(isDrawingCircuitPath ? circuitPathDraft : selectedCircuitRound.circuit_path || []).length > 1 && (
+                              <polyline
+                                points={(isDrawingCircuitPath ? circuitPathDraft : selectedCircuitRound.circuit_path || []).map(point => (point.x * 10) + ',' + (point.y * 10)).join(' ')}
+                                fill="none"
+                                stroke="#f02f43"
+                                strokeWidth="9"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                opacity=".92"
+                              />
+                            )}
+                            {(isDrawingCircuitPath ? circuitPathDraft : selectedCircuitRound.circuit_path || []).map((point, index) => (
+                              <circle key={'trace-' + index} cx={point.x * 10} cy={point.y * 10} r="9" fill={index === 0 ? '#ffffff' : '#f02f43'} stroke="#11151d" strokeWidth="4" />
+                            ))}
+                          </svg>
+                          {circuitAnnotations.map((annotation, index) => {
+                            const meta = CIRCUIT_ANNOTATION_META[annotation.annotation_type]
+                            return (
+                              <button
+                                key={annotation.id}
+                                type="button"
+                                className={'circuit-marker ' + (activeCircuitAnnotationId === annotation.id ? 'is-selected' : '')}
+                                style={{ left: annotation.x_pct + '%', top: annotation.y_pct + '%', background: meta.color }}
+                                onClick={event => {
+                                  event.stopPropagation()
+                                  setActiveCircuitAnnotationId(annotation.id)
+                                  setCircuitAnnotationPoint(null)
+                                }}
+                                title={meta.label + ' — ' + annotation.description}
+                                aria-label={meta.label + ' marcada por ' + (drivers.find(driver => driver.id === annotation.driver_id)?.full_name || 'piloto')}
+                              >
+                                {meta.symbol}
+                              </button>
+                            )
+                          })}
+                          {circuitAnnotationPoint && !isDrawingCircuitPath && (
+                            <span
+                              className="circuit-pending-marker"
+                              style={{ left: circuitAnnotationPoint.x + '%', top: circuitAnnotationPoint.y + '%' }}
+                              title="Posição selecionada"
+                            />
+                          )}
+                        </div>
+
+                        <div className="circuit-map-legend">
+                          {(Object.keys(CIRCUIT_ANNOTATION_META) as CircuitAnnotationType[]).map(type => (
+                            <span key={type}>
+                              <i style={{ background: CIRCUIT_ANNOTATION_META[type].color }}>{CIRCUIT_ANNOTATION_META[type].symbol}</i>
+                              {CIRCUIT_ANNOTATION_META[type].label}
+                            </span>
+                          ))}
+                        </div>
+
+                        {isAdmin && (
+                          <div className="circuit-admin-tools">
+                            <label className="circuit-upload-label">
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={event => uploadCircuitMap(selectedCircuitRound.id, event)}
+                                disabled={uploadingCircuitRoundId === selectedCircuitRound.id}
+                              />
+                              <ImagePlus size={15} />
+                              {uploadingCircuitRoundId === selectedCircuitRound.id ? 'ENVIANDO MAPA...' : 'TROCAR MAPA DO CIRCUITO'}
+                            </label>
+                            {!isDrawingCircuitPath ? (
+                              <button type="button" className="circuit-tool-button" onClick={() => {
+                                setCircuitPathDraft(selectedCircuitRound.circuit_path || [])
+                                setIsDrawingCircuitPath(true)
+                                setCircuitAnnotationPoint(null)
+                              }}>
+                                <Route size={14} /> DESENHAR / EDITAR TRAÇADO
+                              </button>
+                            ) : (
+                              <>
+                                <button type="button" className="circuit-tool-button" onClick={() => setCircuitPathDraft(current => current.slice(0, -1))} disabled={!circuitPathDraft.length}>
+                                  <ArrowLeftRight size={14} /> DESFAZER PONTO
+                                </button>
+                                <button type="button" className="circuit-tool-button circuit-tool-save" onClick={saveCircuitPath} disabled={circuitPathDraft.length < 2}>
+                                  <Check size={14} /> SALVAR TRAÇADO ({circuitPathDraft.length} PONTOS)
+                                </button>
+                                <button type="button" className="circuit-tool-button" onClick={() => {
+                                  setCircuitPathDraft(selectedCircuitRound.circuit_path || [])
+                                  setIsDrawingCircuitPath(false)
+                                }}>
+                                  <X size={14} /> CANCELAR
+                                </button>
+                              </>
+                            )}
+                            {(selectedCircuitRound.circuit_path || []).length > 0 && !isDrawingCircuitPath && (
+                              <button type="button" className="circuit-tool-button circuit-tool-danger" onClick={clearCircuitPath}>
+                                <Trash2 size={14} /> REMOVER TRAÇADO
+                              </button>
+                            )}
+                            <p>Para desenhar, clique na pista em sequência, acompanhando o sentido da volta. O traçado fica salvo e visível para todos.</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <aside className="circuit-side-column">
+                        <section className="panel circuit-note-panel">
+                          <div className="panel-header">
+                            <div>
+                              <div className="section-kicker">PILOT FEEDBACK</div>
+                              <h3>MARCAÇÕES <span>DA PISTA</span></h3>
+                            </div>
+                            <span className="round-badge">{circuitAnnotations.length} PONTOS</span>
+                          </div>
+
+                          {circuitAnnotationPoint ? (
+                            <form className="circuit-annotation-form" onSubmit={submitCircuitAnnotation}>
+                              <div className="circuit-form-title"><MapPin size={15} /> NOVA MARCAÇÃO · {circuitAnnotationPoint.x.toFixed(1)}%, {circuitAnnotationPoint.y.toFixed(1)}%</div>
+                              <label>PILOTO
+                                <select value={circuitDriverId} onChange={event => setCircuitDriverId(event.target.value)} required>
+                                  <option value="">Selecione seu cadastro...</option>
+                                  {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name} · Kart #{driver.kart_number}</option>)}
+                                </select>
+                              </label>
+                              <label>TIPO DE MARCAÇÃO
+                                <select value={circuitAnnotationType} onChange={event => setCircuitAnnotationType(event.target.value as CircuitAnnotationType)}>
+                                  {(Object.keys(CIRCUIT_ANNOTATION_META) as CircuitAnnotationType[]).map(type => <option key={type} value={type}>{CIRCUIT_ANNOTATION_META[type].label}</option>)}
+                                </select>
+                              </label>
+                              {circuitAnnotationType === 'speed' && (
+                                <label>PICO DE VELOCIDADE (KM/H)
+                                  <input type="number" inputMode="numeric" min="5" max="150" value={circuitSpeed} onChange={event => setCircuitSpeed(event.target.value)} placeholder="Ex.: 72" required />
+                                </label>
+                              )}
+                              <label>OBSERVAÇÃO
+                                <textarea value={circuitDescription} onChange={event => setCircuitDescription(event.target.value)} minLength={4} maxLength={240} rows={3} placeholder="Conte o que aconteceu ou a referência deste ponto..." required />
+                              </label>
+                              <div className="circuit-form-actions">
+                                <button type="button" className="circuit-tool-button" onClick={() => setCircuitAnnotationPoint(null)}>CANCELAR</button>
+                                <button type="submit" className="primary-btn" disabled={circuitSubmitting || !fanVoterKey}>
+                                  <Check size={14} /> {circuitSubmitting ? 'PUBLICANDO...' : 'PUBLICAR MARCAÇÃO'}
+                                </button>
+                              </div>
+                              <small>O piloto selecionado é informado pelo visitante; a identidade ainda não é verificada pelo site. Limite de uma marcação a cada 30 segundos por navegador.</small>
+                            </form>
+                          ) : selectedCircuitAnnotation ? (
+                            <div className="circuit-selected-note">
+                              <div className="circuit-selected-type" style={{ color: CIRCUIT_ANNOTATION_META[selectedCircuitAnnotation.annotation_type].color }}>
+                                {CIRCUIT_ANNOTATION_META[selectedCircuitAnnotation.annotation_type].symbol} {CIRCUIT_ANNOTATION_META[selectedCircuitAnnotation.annotation_type].label}
+                              </div>
+                              <strong>{drivers.find(driver => driver.id === selectedCircuitAnnotation.driver_id)?.full_name || 'Piloto'}</strong>
+                              {selectedCircuitAnnotation.speed_kmh && <div className="circuit-speed-value">{selectedCircuitAnnotation.speed_kmh} <small>KM/H</small></div>}
+                              <p>{selectedCircuitAnnotation.description}</p>
+                              <small>{new Date(selectedCircuitAnnotation.created_at).toLocaleString('pt-BR')}</small>
+                              {isAdmin && <button type="button" className="circuit-delete-note" onClick={() => deleteCircuitAnnotation(selectedCircuitAnnotation.id)}><Trash2 size={13} /> REMOVER MARCAÇÃO</button>}
+                            </div>
+                          ) : (
+                            <div className="circuit-map-help">
+                              <MapPin size={24} />
+                              <strong>MARQUE UM PONTO NA PISTA</strong>
+                              <p>Clique sobre o mapa para registrar uma batida, velocidade, ultrapassagem, frenagem ou referência de curva.</p>
+                            </div>
+                          )}
+                        </section>
+
+                        <section className="panel circuit-annotation-list">
+                          <div className="panel-header"><div><div className="section-kicker">TRACK NOTES</div><h3>ÚLTIMAS CONTRIBUIÇÕES</h3></div><span className="round-badge">{circuitAnnotations.length}</span></div>
+                          {circuitLoading ? <div className="circuit-list-empty">CARREGANDO MARCAÇÕES...</div> :
+                            circuitAnnotations.length === 0 ? <div className="circuit-list-empty">Ainda não há marcações. Seja o primeiro a contribuir!</div> :
+                              [...circuitAnnotations].reverse().map(annotation => {
+                                const meta = CIRCUIT_ANNOTATION_META[annotation.annotation_type]
+                                const driver = drivers.find(item => item.id === annotation.driver_id)
+                                return (
+                                  <button
+                                    type="button"
+                                    key={annotation.id}
+                                    className={'circuit-note-row ' + (activeCircuitAnnotationId === annotation.id ? 'is-active' : '')}
+                                    onClick={() => {
+                                      setActiveCircuitAnnotationId(annotation.id)
+                                      setCircuitAnnotationPoint(null)
+                                    }}
+                                  >
+                                    <i style={{ background: meta.color }}>{meta.symbol}</i>
+                                    <span><b>{driver?.full_name || 'Piloto'}</b><small>{meta.label} · {new Date(annotation.created_at).toLocaleDateString('pt-BR')}</small></span>
+                                    {annotation.speed_kmh && <strong>{annotation.speed_kmh}<small> km/h</small></strong>}
+                                  </button>
+                                )
+                              })}
+                          <p className="circuit-refresh-note">Atualização automática a cada 30 segundos. O público pode visualizar todas as marcações aprovadas/publicadas.</p>
+                        </section>
+                      </aside>
+                    </div>
+                  ) : (
+                    <section className="panel circuit-empty-state">
+                      <div className="circuit-empty-icon"><Route size={36} /></div>
+                      <div className="section-kicker">TRACK MAP NOT AVAILABLE</div>
+                      <h3>MAPA AINDA NÃO PUBLICADO</h3>
+                      <p>O mapa deste kartódromo aparecerá aqui quando a organização adicionar a imagem da pista.</p>
+                      {isAdmin ? (
+                        <label className="circuit-upload-label circuit-empty-upload">
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={event => selectedCircuitRound && uploadCircuitMap(selectedCircuitRound.id, event)}
+                            disabled={!selectedCircuitRound || uploadingCircuitRoundId === selectedCircuitRound?.id}
+                          />
+                          <ImagePlus size={15} />
+                          {uploadingCircuitRoundId === selectedCircuitRound?.id ? 'ENVIANDO MAPA...' : 'PUBLICAR IMAGEM DA PISTA'}
+                        </label>
+                      ) : (
+                        <small>O mapa e o traçado serão disponibilizados pela organização.</small>
+                      )}
+                    </section>
+                  )}
+                  <p className="circuit-public-note"><AlertTriangle size={13} /> As marcações são contribuições dos participantes, não telemetria oficial. Picos de velocidade são informados manualmente e dependem da precisão de quem enviou.</p>
+                </section>
+              )}
             </>
           )}
 
