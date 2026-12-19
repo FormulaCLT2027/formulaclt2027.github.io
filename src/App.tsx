@@ -242,6 +242,7 @@ function App() {
   const [pilotProfileBio, setPilotProfileBio] = useState('')
   const [pilotProfileInstagram, setPilotProfileInstagram] = useState('')
   const [pilotProfileSaving, setPilotProfileSaving] = useState(false)
+  const [pilotPhotoUploading, setPilotPhotoUploading] = useState(false)
   const [raceSessions, setRaceSessions] = useState<RaceSession[]>([])
   const [raceResults, setRaceResults] = useState<RaceResult[]>([])
   const [raceAnalyticsLoading, setRaceAnalyticsLoading] = useState(false)
@@ -1262,6 +1263,52 @@ function App() {
     setRaceImportSaving(false)
   }
 
+  async function uploadOwnPilotPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
+      if (file) notify('Entre novamente com seu código individual para trocar a foto.')
+      return
+    }
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      notify('Use uma foto PNG, JPG ou WEBP.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('A foto deve ter no máximo 5 MB.')
+      return
+    }
+
+    setPilotPhotoUploading(true)
+    const body = new FormData()
+    body.append('driverId', circuitDriverId)
+    body.append('accessCode', circuitPilotCode)
+    body.append('photo', file, file.name)
+
+    const { data, error } = await supabase.functions.invoke('pilot-profile-photo', { body })
+    if (error) {
+      let message = error.message || 'Não foi possível enviar sua foto.'
+      try {
+        const response = (error as { context?: Response }).context
+        if (response) {
+          const payload = await response.clone().json()
+          if (typeof payload.error === 'string') message = payload.error
+        }
+      } catch {
+        // Keep the SDK error message when the response is not JSON.
+      }
+      notify(message)
+    } else if (data?.ok !== true) {
+      notify(typeof data?.error === 'string' ? data.error : 'Não foi possível atualizar sua foto.')
+    } else {
+      await loadData()
+      notify('Sua foto de perfil foi atualizada!')
+    }
+    setPilotPhotoUploading(false)
+  }
+
   async function savePilotPublicProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
@@ -2216,6 +2263,28 @@ function App() {
                     <div className="panel-header">
                       <div><div className="section-kicker">PERSONALIZAÇÃO</div><h3>MEU <span>PERFIL PÚBLICO</span></h3></div>
                       <UserRound size={19} />
+                    </div>
+                    <div className="pilot-photo-editor">
+                      <div className="pilot-photo-preview" style={{ background: teams.find(team => team.id === activePilotProfile.team_id)?.color || '#252c38' }}>
+                        {activePilotProfile.photo_url
+                          ? <img src={activePilotProfile.photo_url} alt={'Foto atual de ' + activePilotProfile.full_name} />
+                          : <UserRound size={30} />}
+                      </div>
+                      <div className="pilot-photo-copy">
+                        <b>MINHA FOTO DE PERFIL</b>
+                        <small>Essa imagem aparece no seu cartão público e na identificação do campeonato.</small>
+                        <label className="pilot-photo-upload">
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={uploadOwnPilotPhoto}
+                            disabled={pilotPhotoUploading}
+                          />
+                          <ImagePlus size={14} />
+                          {pilotPhotoUploading ? 'ENVIANDO FOTO...' : activePilotProfile.photo_url ? 'TROCAR MINHA FOTO' : 'ADICIONAR MINHA FOTO'}
+                        </label>
+                        <small>PNG, JPG ou WEBP · máximo de 5 MB. Somente você pode alterar a foto deste cadastro usando seu código individual.</small>
+                      </div>
                     </div>
                     <form className="pilot-profile-form" onSubmit={savePilotPublicProfile}>
                       <label>APELIDO / NOME DE EXIBIÇÃO
