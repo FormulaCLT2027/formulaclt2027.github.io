@@ -412,6 +412,14 @@ export type Database = {
         Args: { p_driver_id: string; p_reaction: string; p_voter_key: string }
         Returns: boolean
       }
+      update_driver_photo_profile: {
+        Args: {
+          p_access_code: string
+          p_driver_id: string
+          p_photo_url: string
+        }
+        Returns: boolean
+      }
       update_driver_public_profile: {
         Args: {
           p_access_code: string
