@@ -166,6 +166,7 @@ export type Database = {
           gap_to_leader_ms: number | null
           gap_to_next_ms: number | null
           id: string
+          is_classified: boolean
           laps_completed: number
           position: number
           reported_driver_name: string
@@ -183,6 +184,7 @@ export type Database = {
           gap_to_leader_ms?: number | null
           gap_to_next_ms?: number | null
           id?: string
+          is_classified?: boolean
           laps_completed: number
           position: number
           reported_driver_name: string
@@ -199,6 +201,7 @@ export type Database = {
           gap_to_leader_ms?: number | null
           gap_to_next_ms?: number | null
           id?: string
+          is_classified?: boolean
           laps_completed?: number
           position?: number
           reported_driver_name?: string
