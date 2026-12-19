@@ -28,6 +28,7 @@ As migrações aplicadas estão versionadas em `supabase/`:
 - `009_circuit_pilot_access_codes.sql`: códigos individuais para liberar as contribuições dos pilotos.
 - `010_pilot_public_profiles.sql`: campos editáveis do perfil público do piloto, protegidos pelo código individual.
 - `011_laptime_race_analytics.sql`: importação administrativa de PDFs LapTime, resultados por etapa e leitura pública do gráfico de desempenho.
+- `012_pilot_profile_photo_upload.sql` e `013_pilot_photo_url_validation.sql`: troca de foto pelo próprio piloto autenticado por código, com validação e limite de frequência.
 
 ## Primeiro administrador
 1. No Supabase, abra Authentication → Users.
@@ -98,3 +99,10 @@ A administração importa o PDF em **Visão Geral → Importar PDF LapTime**, se
 O leitor atual reconhece relatórios LapTime com a tabela de resumo que contém posição, kart, categoria, nome, número/tempo da melhor volta, voltas concluídas, tempo total, diferenças e velocidade média. PDFs digitalizados sem camada de texto não são importados nesta versão. Se o kartódromo usar um layout diferente, uma amostra real do PDF deve ser usada para ajustar o leitor.
 
 O arquivo original é armazenado em um bucket privado. Os resultados publicados são de leitura pública; apenas a administração pode importar, e o banco bloqueia inserções diretas. Arquivos duplicados na mesma etapa são rejeitados por hash SHA-256. A importação não altera automaticamente pontos ou vitórias oficiais: essas regras continuam sob controle da organização.
+
+
+### Fotos de perfil dos pilotos
+
+Na **Área do Piloto**, depois de entrar com seu código individual, cada participante pode adicionar ou trocar a própria foto (PNG, JPG ou WEBP, até 5 MB). O upload passa pela Edge Function `pilot-profile-photo`, que confere o código no banco antes de enviar o arquivo ao bucket público `driver-photos`. A URL só é vinculada ao cadastro do próprio piloto por uma função que valida novamente o código e limita a frequência de troca.
+
+A organização mantém o controle administrativo existente na área de pilotos e pode substituir a foto de qualquer participante a qualquer momento. A tabela `drivers` continua com política de UPDATE restrita a administradores; o piloto não recebe permissão de atualização direta.
