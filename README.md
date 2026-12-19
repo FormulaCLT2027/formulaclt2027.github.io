@@ -96,7 +96,7 @@ Na **Visão Geral**, o painel **Evolução da Corrida** compara os pilotos ao lo
 
 A administração importa o PDF em **Visão Geral → Importar PDF LapTime**, seleciona etapa e tipo de sessão, revisa o reconhecimento das linhas e associa cada número de kart ao piloto cadastrado antes de confirmar. O sistema tenta associar automaticamente pelo número do kart e, como alternativa, pelo nome normalizado; a conferência manual continua obrigatória.
 
-O leitor atual reconhece relatórios LapTime com a tabela de resumo que contém posição, kart, categoria, nome, número/tempo da melhor volta, voltas concluídas, tempo total, diferenças e velocidade média. PDFs digitalizados sem camada de texto não são importados nesta versão. Se o kartódromo usar um layout diferente, uma amostra real do PDF deve ser usada para ajustar o leitor.
+O leitor reconhece relatórios de baterias do LapTime/Kart Point (colunas POS, #, Nome, MV, TMV, TT, Gap, INT, T.U.V, TV, VM e UF), além do formato de resumo anterior. Os registros marcados como NC (não classificados) também são importados e mantêm seus tempos e velocidades, mas não são tratados como posições oficiais no gráfico de colocação. PDFs digitalizados sem camada de texto não são importados nesta versão.
 
 O arquivo original é armazenado em um bucket privado. Os resultados publicados são de leitura pública; apenas a administração pode importar, e o banco bloqueia inserções diretas. Arquivos duplicados na mesma etapa são rejeitados por hash SHA-256. A importação não altera automaticamente pontos ou vitórias oficiais: essas regras continuam sob controle da organização.
 
