@@ -1817,7 +1817,12 @@ function App() {
                       <article className="panel driver-card" key={driver.id}>
                         <div className="driver-card-photo" style={{ background: team?.color || '#222936' }}>
                           {driver.photo_url
-                            ? <img src={driver.photo_url} alt={'Foto de ' + driver.full_name} loading="lazy" />
+                            ? <img
+                            src={driver.photo_url}
+                            alt={'Foto de ' + driver.full_name}
+                            loading="lazy"
+                            style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', objectPosition: 'center' }}
+                          />
                             : <div className="driver-photo-placeholder"><UserRound size={42} /><span>FOTO DO PILOTO</span></div>}
                           <div className="driver-card-number">#{driver.kart_number}</div>
                           <div
@@ -2061,7 +2066,12 @@ function App() {
                           <div className="fan-chart-driver">
                             <b>{String(index + 1).padStart(2, '0')}</b>
                             <span className="fan-chart-avatar">
-                              {driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={15} />}
+                              {driver.photo_url ? <img
+                                  src={driver.photo_url}
+                                  alt=""
+                                  loading="lazy"
+                                  style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', objectPosition: 'center' }}
+                                /> : <UserRound size={15} />}
                             </span>
                             <span className="fan-chart-name">{driver.full_name}<small>#{driver.kart_number}</small></span>
                           </div>
