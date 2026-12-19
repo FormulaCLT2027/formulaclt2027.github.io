@@ -1875,7 +1875,10 @@ function App() {
 
                     return (
                       <article className="panel team-card team-roster-card" key={team.id}>
-                        <div className="team-emblem" style={{ background: team.color }}>
+                        <div
+                          className={`team-emblem${['ALPINE', 'WILLIAMS', 'CADILLAC'].includes(team.name.toLocaleUpperCase('en-US')) ? ' team-emblem-logo' : ''}`}
+                          style={{ background: ['WILLIAMS', 'CADILLAC'].includes(team.name.toLocaleUpperCase('en-US')) ? '#fff' : team.color }}
+                        >
                           {team.image_url
                             ? <img src={team.image_url} alt={'Imagem da escuderia ' + team.name} loading="lazy" />
                             : <div className="team-placeholder"><Flag size={22} /><span>IDENTIDADE DA ESCUDERIA</span></div>}
