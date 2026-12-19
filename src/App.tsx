@@ -63,6 +63,7 @@ type RaceResult = {
   session_id: string
   driver_id: string
   position: number
+  is_classified: boolean
   reported_kart_number: string
   reported_driver_name: string
   best_lap_number: number | null
@@ -86,7 +87,7 @@ function formatLapTime(ms: number | null | undefined) {
 
 function getRaceMetricValue(result: RaceResult, metric: RaceMetric): number | null {
   if (metric === 'best_lap') return Number.isFinite(result.best_lap_ms) ? result.best_lap_ms : null
-  if (metric === 'position') return Number.isFinite(result.position) ? result.position : null
+  if (metric === 'position') return result.is_classified && Number.isFinite(result.position) ? result.position : null
   const speed = result.average_speed_kmh === null ? null : Number(result.average_speed_kmh)
   return speed !== null && Number.isFinite(speed) && speed > 0 ? speed : null
 }
@@ -1222,6 +1223,7 @@ function App() {
     const payload = raceImportRows.map(row => ({
       driver_id: row.driverId,
       position: row.position,
+      is_classified: row.isClassified,
       reported_kart_number: row.kartNumber,
       reported_driver_name: row.reportedDriverName,
       best_lap_number: row.bestLapNumber,
@@ -1723,7 +1725,7 @@ function App() {
                         <div className="race-import-preview">
                           <div className="race-import-preview-head">
                             <strong>CONFERÊNCIA DOS RESULTADOS</strong>
-                            <small>Confira principalmente os pilotos que ficaram sem associação automática.</small>
+                            <small>Confira o vínculo de cada kart. NC significa não classificado; essas linhas não contam como posição final.</small>
                           </div>
                           <div className="table-wrap race-import-table-wrap">
                             <table>
@@ -1731,7 +1733,7 @@ function App() {
                               <tbody>
                                 {raceImportRows.map((row, index) => (
                                   <tr key={row.position + '-' + row.kartNumber}>
-                                    <td>{row.position}</td>
+                                    <td>{row.isClassified ? row.position : 'NC'}</td>
                                     <td>{row.kartNumber}</td>
                                     <td>{row.reportedDriverName}</td>
                                     <td className="race-import-time">{formatLapTime(row.bestLapMs)}</td>
