@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
-  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud
+  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud, Newspaper, Megaphone, Pencil, Clock3
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { parseLapTimePdf, sha256File, type ParsedLapTimeRow } from './lib/laptimePdf'
