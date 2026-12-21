@@ -649,13 +649,19 @@ function App() {
   const selectedProfileOfficialWins = selectedProfileDriver
     ? selectedProfileDriver.wins
     : selectedProfileMembers.reduce((total, driver) => total + driver.wins, 0)
+  const selectedProfileTeamPoints = selectedProfileTeam
+    ? selectedProfileMembers.reduce((total, driver) => total + driver.points, 0)
+    : 0
+  const anyOfficialScorePublished = drivers.some(driver => driver.points > 0 || driver.wins > 0)
   const selectedProfilePosition = selectedProfileDriver
-    ? sortedDrivers.findIndex(driver => driver.id === selectedProfileDriver.id) + 1
+    ? anyOfficialScorePublished ? sortedDrivers.findIndex(driver => driver.id === selectedProfileDriver.id) + 1 : 0
     : selectedProfileTeam
-      ? [...teams].sort((a, b) =>
-          drivers.filter(driver => driver.team_id === b.id).reduce((sum, driver) => sum + driver.points, 0) -
-          drivers.filter(driver => driver.team_id === a.id).reduce((sum, driver) => sum + driver.points, 0)
-        ).findIndex(team => team.id === selectedProfileTeam.id) + 1
+      ? anyOfficialScorePublished
+        ? [...teams].sort((a, b) =>
+            drivers.filter(driver => driver.team_id === b.id).reduce((sum, driver) => sum + driver.points, 0) -
+            drivers.filter(driver => driver.team_id === a.id).reduce((sum, driver) => sum + driver.points, 0)
+          ).findIndex(team => team.id === selectedProfileTeam.id) + 1
+        : 0
       : 0
   const selectedProfilePodiums = selectedProfileRaceRows.filter(item =>
     item.result.is_classified && item.result.position >= 1 && item.result.position <= 3
@@ -2346,7 +2352,7 @@ function App() {
                   </section>
 
                   <section className="profile-stat-grid">
-                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO NO CAMPEONATO</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">Classificação oficial</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO NO CAMPEONATO</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">{selectedProfilePosition > 0 ? 'Classificação oficial' : 'Aguardando definição da pontuação'}</div></article>
                     <article className="stat-card"><div className="stat-top"><span>VITÓRIAS OFICIAIS</span><Flag size={16} /></div><div className="stat-value">{selectedProfileDriver.wins}</div><div className="stat-foot">Dados administrados pela organização</div></article>
                     <article className="stat-card"><div className="stat-top"><span>PÓDIOS LAPTIME</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePodiums}</div><div className="stat-foot">Top 3 em sessões de corrida importadas</div></article>
                     <article className="stat-card"><div className="stat-top"><span>POLES LAPTIME</span><Gauge size={16} /></div><div className="stat-value">{selectedProfilePoles}</div><div className="stat-foot">1º lugar em classificações importadas</div></article>
@@ -2442,7 +2448,7 @@ function App() {
                   </section>
 
                   <section className="profile-stat-grid">
-                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO ENTRE EQUIPES</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">Ranking por pontos oficiais somados</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO ENTRE EQUIPES</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">{selectedProfilePosition > 0 ? 'Ranking por pontos oficiais somados' : 'Aguardando definição da pontuação'}</div></article>
                     <article className="stat-card"><div className="stat-top"><span>PONTOS OFICIAIS</span><Gauge size={16} /></div><div className="stat-value">{selectedProfileOfficialPoints}</div><div className="stat-foot">Soma dos pilotos vinculados</div></article>
                     <article className="stat-card"><div className="stat-top"><span>VITÓRIAS OFICIAIS</span><Flag size={16} /></div><div className="stat-value">{selectedProfileOfficialWins}</div><div className="stat-foot">Soma dos registros da organização</div></article>
                     <article className="stat-card"><div className="stat-top"><span>PÓDIOS LAPTIME</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePodiums}</div><div className="stat-foot">Top 3 em sessões de corrida importadas</div></article>
@@ -2450,7 +2456,7 @@ function App() {
                     <article className="stat-card"><div className="stat-top"><span>VOLTAS EM CORRIDA</span><Zap size={16} /></div><div className="stat-value">{selectedProfileTotalLaps}</div><div className="stat-foot">Somatório dos pilotos da escuderia</div></article>
                   </section>
 
-                  <section className="panel profile-team-lineup-panel">
+                  <section className="panel profile-team-lineup-panel" style={{ '--profile-accent': selectedProfileTeam.color } as React.CSSProperties}>
                     <div className="panel-header"><div><div className="section-kicker">PILOTOS VINCULADOS</div><h3>FORMAÇÃO <span>DA ESCUDERIA</span></h3></div><Users size={19} /></div>
                     {selectedProfileMembers.length > 0 ? (
                       <div className="profile-lineup-grid">
