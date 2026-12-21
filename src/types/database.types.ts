@@ -156,6 +156,51 @@ export type Database = {
           },
         ]
       }
+      race_gallery_media: {
+        Row: {
+          caption: string
+          content_type: string
+          created_at: string
+          driver_id: string
+          file_size_bytes: number
+          id: string
+          media_type: string
+          original_file_name: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          content_type: string
+          created_at?: string
+          driver_id: string
+          file_size_bytes: number
+          id?: string
+          media_type: string
+          original_file_name: string
+          storage_path: string
+        }
+        Update: {
+          caption?: string
+          content_type?: string
+          created_at?: string
+          driver_id?: string
+          file_size_bytes?: number
+          id?: string
+          media_type?: string
+          original_file_name?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_gallery_media_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       race_results: {
         Row: {
           average_speed_kmh: number | null
