@@ -2888,3 +2888,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .profile-driver-photo, .profile-team-logo { height: 210px; }
   .profile-driver-points, .profile-team-points { grid-column: auto; }
 }
+
+.team-roster-profile {
+  display: grid; gap: 3px; padding: 0; color: inherit; font: inherit;
+}
