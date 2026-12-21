@@ -398,6 +398,17 @@ function App() {
     setGalleryLoading(false)
   }, [])
 
+  const loadNews = useCallback(async () => {
+    if (!supabase) { setNewsPosts([]); setNewsLoading(false); return }
+    setNewsLoading(true)
+    const { data, error } = await supabase.from('news_posts').select('*')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false }).limit(40)
+    if (error) setToast('Não foi possível carregar as publicações: ' + error.message)
+    else setNewsPosts((data || []) as NewsPost[])
+    setNewsLoading(false)
+  }, [])
+
   const loadRaceAnalytics = useCallback(async () => {
     if (!supabase) {
       setRaceSessions([])
