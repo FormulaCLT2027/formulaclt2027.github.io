@@ -540,6 +540,13 @@ function App() {
   }, [activePage, loadGallery])
 
   useEffect(() => {
+    if (activePage !== 'overview') return
+    loadNews()
+    const refreshId = window.setInterval(loadNews, 60000)
+    return () => window.clearInterval(refreshId)
+  }, [activePage, loadNews])
+
+  useEffect(() => {
     if (!rounds.length) return
     if (!selectedCircuitRoundId || !rounds.some(round => round.id === selectedCircuitRoundId)) {
       setSelectedCircuitRoundId(rounds[0].id)
