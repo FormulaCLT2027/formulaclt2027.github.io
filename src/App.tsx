@@ -1991,6 +1991,196 @@ function App() {
                 <article className="stat-card"><div className="stat-top"><span>PRÓXIMA ETAPA</span><Flag size={17} /></div><div className="stat-value">{nextRound ? String(nextRound.round_number).padStart(2, '0') : '—'}<small> / 12</small></div><div className="stat-foot">{nextRound?.race_date ? new Date(nextRound.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</div></article>
               </section>
 
+
+              <section className="newsroom-section" id="newsroom">
+                <div className="newsroom-heading">
+                  <div>
+                    <div className="section-kicker">REDAÇÃO FÓRMULA CLT</div>
+                    <h2>NOTÍCIAS <span>&amp; DESTAQUES</span></h2>
+                    <p>Comunicados oficiais, novidades do grid e atualizações da temporada.</p>
+                  </div>
+                  {isAdmin && (
+                    <button type="button" className="newsroom-create-btn" onClick={() => openNewsEditor()}>
+                      <Plus size={15} /> NOVA PUBLICAÇÃO
+                    </button>
+                  )}
+                </div>
+
+                {isAdmin && newsEditorOpen && (
+                  <section className="panel newsroom-editor-panel">
+                    <div className="newsroom-editor-heading">
+                      <div>
+                        <div className="section-kicker">PAINEL DA ORGANIZAÇÃO</div>
+                        <h3>{editingNewsId ? 'EDITAR' : 'NOVA'} <span>PUBLICAÇÃO</span></h3>
+                      </div>
+                      <button type="button" className="newsroom-close-btn" onClick={closeNewsEditor} aria-label="Fechar editor"><X size={17} /></button>
+                    </div>
+                    <form className="newsroom-editor-form" onSubmit={saveNewsPost}>
+                      <label className="newsroom-field newsroom-field-wide">
+                        TÍTULO
+                        <input value={newsTitle} onChange={event => setNewsTitle(event.target.value)} maxLength={140} minLength={5} placeholder="Ex.: Calendário da temporada confirmado" required />
+                      </label>
+                      <label className="newsroom-field">
+                        CATEGORIA
+                        <select value={newsCategory} onChange={event => setNewsCategory(event.target.value as NewsPost['category'])}>
+                          <option value="Comunicado">Comunicado</option>
+                          <option value="Temporada">Temporada</option>
+                          <option value="Etapa">Etapa</option>
+                          <option value="Bastidores">Bastidores</option>
+                          <option value="Escuderia">Escuderia</option>
+                        </select>
+                      </label>
+                      <label className="newsroom-field">
+                        IMAGEM DE CAPA · URL HTTPS
+                        <input type="url" value={newsCoverImageUrl} onChange={event => setNewsCoverImageUrl(event.target.value)} maxLength={2048} placeholder="https://..." />
+                      </label>
+                      <label className="newsroom-field newsroom-field-wide">
+                        RESUMO
+                        <textarea value={newsExcerpt} onChange={event => setNewsExcerpt(event.target.value)} minLength={10} maxLength={320} rows={2} placeholder="Uma chamada curta para aparecer no portal." required />
+                        <small>{newsExcerpt.length}/320 caracteres</small>
+                      </label>
+                      <label className="newsroom-field newsroom-field-wide">
+                        CONTEÚDO DA PUBLICAÇÃO
+                        <textarea value={newsBody} onChange={event => setNewsBody(event.target.value)} minLength={20} maxLength={8000} rows={6} placeholder="Escreva aqui o comunicado ou a notícia oficial." required />
+                        <small>{newsBody.length}/8000 caracteres</small>
+                      </label>
+                      <div className="newsroom-editor-options">
+                        <label><input type="checkbox" checked={newsPublishNow} onChange={event => setNewsPublishNow(event.target.checked)} /> PUBLICAR NO SITE</label>
+                        <label><input type="checkbox" checked={newsFeatured} onChange={event => setNewsFeatured(event.target.checked)} disabled={!newsPublishNow} /> DESTACAR NA CAPA</label>
+                      </div>
+                      <div className="newsroom-editor-actions">
+                        <button type="button" className="newsroom-cancel-btn" onClick={closeNewsEditor} disabled={newsSaving}>CANCELAR</button>
+                        <button type="submit" className="newsroom-save-btn" disabled={newsSaving}>{newsSaving ? 'SALVANDO...' : newsPublishNow ? 'PUBLICAR NOTÍCIA' : 'SALVAR RASCUNHO'} <ArrowUpRight size={15} /></button>
+                      </div>
+                    </form>
+                  </section>
+                )}
+
+                {newsLoading && newsPosts.length === 0 ? (
+                  <div className="panel newsroom-empty"><Activity size={22} /><strong>CARREGANDO AS PUBLICAÇÕES...</strong></div>
+                ) : featuredNewsPost ? (
+                  <div className="newsroom-layout">
+                    <article className="panel newsroom-featured-card">
+                      <div className="newsroom-featured-visual">
+                        {featuredNewsPost.cover_image_url
+                          ? <img src={featuredNewsPost.cover_image_url} alt="" loading="lazy" />
+                          : <div className="newsroom-cover-placeholder"><span>CLT</span><b>2027</b><i>FORMULA CLT</i></div>}
+                        <span className="newsroom-featured-ribbon">DESTAQUE</span>
+                      </div>
+                      <div className="newsroom-featured-copy">
+                        <div className="newsroom-meta"><span>{featuredNewsPost.category}</span><time>{formatNewsDate(featuredNewsPost.published_at)}</time></div>
+                        <h3>{featuredNewsPost.title}</h3>
+                        <p>{featuredNewsPost.excerpt}</p>
+                        <div className="newsroom-card-actions">
+                          <button type="button" className="newsroom-read-btn" onClick={() => setSelectedNewsPostId(selectedNewsPostId === featuredNewsPost.id ? null : featuredNewsPost.id)}>
+                            {selectedNewsPostId === featuredNewsPost.id ? 'FECHAR PUBLICAÇÃO' : 'LER PUBLICAÇÃO'} <ArrowUpRight size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                    <aside className="panel newsroom-feed-panel">
+                      <div className="newsroom-feed-heading">
+                        <div><div className="section-kicker">NO PADDOCK</div><h3>MAIS <span>RECENTES</span></h3></div>
+                        <Newspaper size={20} />
+                      </div>
+                      {latestNewsPosts.length ? latestNewsPosts.map(post => (
+                        <button type="button" className={'newsroom-feed-item ' + (selectedNewsPostId === post.id ? 'selected' : '')} key={post.id} onClick={() => setSelectedNewsPostId(selectedNewsPostId === post.id ? null : post.id)}>
+                          <span>{post.category} · {formatNewsDate(post.published_at)}</span>
+                          <strong>{post.title}</strong>
+                          <small>{post.excerpt}</small>
+                        </button>
+                      )) : <div className="newsroom-feed-empty">Novas publicações oficiais aparecerão aqui.</div>}
+                    </aside>
+                  </div>
+                ) : (
+                  <div className="panel newsroom-empty">
+                    <div className="newsroom-empty-icon"><Megaphone size={25} /></div>
+                    <div>
+                      <strong>O PORTAL ESTÁ PRONTO PARA AS NOVIDADES.</strong>
+                      <p>Assim que a organização publicar um comunicado ou notícia, o destaque aparecerá aqui para todos os visitantes.</p>
+                    </div>
+                    {isAdmin && <button type="button" className="newsroom-create-btn" onClick={() => openNewsEditor()}><Plus size={15} /> PUBLICAR PRIMEIRA NOTÍCIA</button>}
+                  </div>
+                )}
+
+                {selectedPublicNewsPost && (
+                  <article className="panel newsroom-full-article">
+                    <div className="newsroom-full-article-top">
+                      <div className="newsroom-meta"><span>{selectedPublicNewsPost.category}</span><time>{formatNewsDate(selectedPublicNewsPost.published_at)}</time></div>
+                      <button type="button" className="newsroom-close-btn" onClick={() => setSelectedNewsPostId(null)} aria-label="Fechar publicação"><X size={17} /></button>
+                    </div>
+                    <h3>{selectedPublicNewsPost.title}</h3>
+                    <p className="newsroom-full-excerpt">{selectedPublicNewsPost.excerpt}</p>
+                    {selectedPublicNewsPost.cover_image_url && <img className="newsroom-full-image" src={selectedPublicNewsPost.cover_image_url} alt="" loading="lazy" />}
+                    <div className="newsroom-full-body">{selectedPublicNewsPost.body}</div>
+                  </article>
+                )}
+
+                {isAdmin && newsPosts.length > 0 && (
+                  <section className="panel newsroom-manage-panel">
+                    <div className="newsroom-manage-heading">
+                      <div><div className="section-kicker">ADMINISTRAÇÃO</div><h3>GERENCIAR <span>PUBLICAÇÕES</span></h3></div>
+                      <span>{newsPosts.length} PUBLICAÇÃO(ÕES) · {newsroomDraftCount} RASCUNHO(S)</span>
+                    </div>
+                    <div className="newsroom-manage-list">
+                      {newsPosts.slice(0, 12).map(post => (
+                        <div className="newsroom-manage-row" key={post.id}>
+                          <div className="newsroom-manage-copy">
+                            <span className={post.is_published ? 'published' : 'draft'}>{post.is_published ? 'PUBLICADA' : 'RASCUNHO'} · {post.category}</span>
+                            <strong>{post.title}</strong>
+                            <small>{formatNewsDate(post.published_at)}</small>
+                          </div>
+                          <div className="newsroom-manage-actions">
+                            <button type="button" onClick={() => openNewsEditor(post)} aria-label={'Editar ' + post.title}><Pencil size={14} /> EDITAR</button>
+                            <button type="button" className="delete" onClick={() => deleteNewsPost(post.id)} aria-label={'Excluir ' + post.title}><Trash2 size={14} /> EXCLUIR</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </section>
+
+              <section className="newsroom-highlights-grid">
+                <article className="panel newsroom-highlight-card">
+                  <div className="newsroom-highlight-heading"><div><div className="section-kicker">LAPTIME CONTROL</div><h3>ÚLTIMO <span>RELATÓRIO</span></h3></div><Clock3 size={19} /></div>
+                  {latestOfficialSession ? (
+                    <>
+                      <strong className="newsroom-highlight-value">{latestOfficialRound?.title || 'Etapa oficial'}</strong>
+                      <p>{latestOfficialSession.session_name} · {latestOfficialResultCount} resultado(s) reconhecido(s).</p>
+                      <button type="button" onClick={() => openRaceCenterRound(latestOfficialSession.round_id)}>CONSULTAR RELATÓRIO <ArrowUpRight size={14} /></button>
+                    </>
+                  ) : (
+                    <div className="newsroom-highlight-empty">Os relatórios e resultados aparecerão aqui após a importação dos documentos oficiais da LapTime.</div>
+                  )}
+                </article>
+                <article className="panel newsroom-highlight-card">
+                  <div className="newsroom-highlight-heading"><div><div className="section-kicker">FAN ZONE</div><h3>VOZ DA <span>TORCIDA</span></h3></div><Heart size={19} /></div>
+                  {fanLeader && fanLeader.stats.likes + fanLeader.stats.favorites > 0 ? (
+                    <>
+                      <button type="button" className="newsroom-fan-leader" onClick={() => openDriverProfile(fanLeader.driver.id)}>
+                        {fanLeader.driver.photo_url ? <img src={fanLeader.driver.photo_url} alt="" /> : <UserRound size={28} />}
+                        <span><strong>{fanLeader.driver.nickname || fanLeader.driver.full_name}</strong><small>{fanLeader.stats.likes + fanLeader.stats.favorites} apoio(s) da torcida</small></span>
+                      </button>
+                      <button type="button" onClick={() => navigate('fans')}>VER TORCIDA <ArrowUpRight size={14} /></button>
+                    </>
+                  ) : (
+                    <div className="newsroom-highlight-empty">Os pilotos mais apoiados pelos fãs ganham espaço neste destaque.</div>
+                  )}
+                </article>
+                <article className="panel newsroom-highlight-card newsroom-agenda-card">
+                  <div className="newsroom-highlight-heading"><div><div className="section-kicker">ROAD TO THE GRID</div><h3>AGENDA <span>DA PISTA</span></h3></div><CalendarDays size={19} /></div>
+                  {homeUpcomingRounds.length ? homeUpcomingRounds.map(round => (
+                    <button type="button" className="newsroom-agenda-item" key={round.id} onClick={() => openRaceCenterRound(round.id)}>
+                      <strong>ETAPA {String(round.round_number).padStart(2, '0')}</strong>
+                      <span><b>{round.venue || 'Local a definir'}</b><small>{round.race_date ? new Date(round.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</small></span>
+                      <ArrowUpRight size={13} />
+                    </button>
+                  )) : <div className="newsroom-highlight-empty">A organização ainda vai definir as próximas datas.</div>}
+                  <button type="button" onClick={() => navigate('calendar')}>CALENDÁRIO COMPLETO <ArrowUpRight size={14} /></button>
+                </article>
+              </section>
+
               <section className="panel race-analytics-panel">
                 <div className="panel-header race-analytics-header">
                   <div>
