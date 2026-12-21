@@ -234,6 +234,11 @@ function validateFanDisplayName(value: string) {
   return ''
 }
 
+function formatNewsDate(value: string | null) {
+  if (!value) return 'RASCUNHO'
+  return new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+}
+
 function formatFanCommentDate(value: string) {
   return new Date(value).toLocaleString('pt-BR', {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
