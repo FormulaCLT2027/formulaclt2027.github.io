@@ -544,7 +544,7 @@ function App() {
     loadNews()
     const refreshId = window.setInterval(loadNews, 60000)
     return () => window.clearInterval(refreshId)
-  }, [activePage, loadNews])
+  }, [activePage, isAdmin, loadNews])
 
   useEffect(() => {
     if (!rounds.length) return
