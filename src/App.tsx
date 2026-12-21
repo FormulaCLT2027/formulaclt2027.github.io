@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
-  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText
+  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { parseLapTimePdf, sha256File, type ParsedLapTimeRow } from './lib/laptimePdf'
@@ -140,7 +140,7 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans' | 'pilot'
+type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans' | 'gallery' | 'pilot'
 
 type FanStats = {
   likes: number
@@ -156,6 +156,18 @@ type FanComment = {
   driver_id: string
   display_name: string
   body: string
+  created_at: string
+}
+
+type GalleryMedia = {
+  id: string
+  driver_id: string
+  media_type: 'image' | 'video' | string
+  storage_path: string
+  original_file_name: string
+  caption: string
+  content_type: string
+  file_size_bytes: number
   created_at: string
 }
 
@@ -228,6 +240,12 @@ function App() {
   const [commentFilterDriverId, setCommentFilterDriverId] = useState('all')
   const [commentSubmitting, setCommentSubmitting] = useState(false)
   const [commentError, setCommentError] = useState('')
+  const [galleryItems, setGalleryItems] = useState<GalleryMedia[]>([])
+  const [galleryLoading, setGalleryLoading] = useState(false)
+  const [galleryFilter, setGalleryFilter] = useState<'all' | 'image' | 'video'>('all')
+  const [galleryFile, setGalleryFile] = useState<File | null>(null)
+  const [galleryCaption, setGalleryCaption] = useState('')
+  const [galleryUploading, setGalleryUploading] = useState(false)
   const [circuitAnnotations, setCircuitAnnotations] = useState<CircuitAnnotation[]>([])
   const [circuitLoading, setCircuitLoading] = useState(false)
   const [circuitAnnotationPoint, setCircuitAnnotationPoint] = useState<CircuitPathPoint | null>(null)
@@ -301,6 +319,29 @@ function App() {
       setRounds(roundRows.length ? roundRows : DEFAULT_ROUNDS)
     }
     setLoading(false)
+  }, [])
+
+  const loadGallery = useCallback(async () => {
+    if (!supabase) {
+      setGalleryItems([])
+      setGalleryLoading(false)
+      return
+    }
+
+    setGalleryLoading(true)
+    const { data, error } = await supabase
+      .from('race_gallery_media')
+      .select('id, driver_id, media_type, storage_path, original_file_name, caption, content_type, file_size_bytes, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (error) {
+      setToast('Não foi possível carregar a galeria: ' + error.message)
+      setGalleryItems([])
+    } else {
+      setGalleryItems((data || []) as GalleryMedia[])
+    }
+    setGalleryLoading(false)
   }, [])
 
   const loadRaceAnalytics = useCallback(async () => {
@@ -430,6 +471,10 @@ function App() {
   }, [activePage, loadFanComments])
 
   useEffect(() => {
+    if (activePage === 'gallery') loadGallery()
+  }, [activePage, loadGallery])
+
+  useEffect(() => {
     if (!rounds.length) return
     if (!selectedCircuitRoundId || !rounds.some(round => round.id === selectedCircuitRoundId)) {
       setSelectedCircuitRoundId(rounds[0].id)
@@ -545,6 +590,12 @@ function App() {
       ? fanComments
       : fanComments.filter(comment => comment.driver_id === commentFilterDriverId),
     [fanComments, commentFilterDriverId],
+  )
+  const filteredGalleryItems = useMemo(
+    () => galleryFilter === 'all'
+      ? galleryItems
+      : galleryItems.filter(item => item.media_type === galleryFilter),
+    [galleryItems, galleryFilter],
   )
 
   function notify(message: string) {
@@ -1084,6 +1135,110 @@ function App() {
     notify('Sessão de piloto encerrada.')
   }
 
+  async function publishGalleryMedia(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
+      notify('Entre na Área do Piloto com seu código individual para publicar na galeria.')
+      return
+    }
+
+    const file = galleryFile
+    if (!file) {
+      notify('Selecione uma foto ou vídeo antes de publicar.')
+      return
+    }
+
+    const mediaType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : ''
+    const maxBytes = mediaType === 'image' ? 10 * 1024 * 1024 : 50 * 1024 * 1024
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']
+    if (!mediaType || !allowedTypes.includes(file.type.toLowerCase())) {
+      notify('Formato não permitido. Use JPG, PNG, WEBP, GIF, MP4 ou WEBM.')
+      return
+    }
+    if (file.size < 16 || file.size > maxBytes) {
+      notify(mediaType === 'image' ? 'As fotos podem ter até 10 MB.' : 'Os vídeos podem ter até 50 MB.')
+      return
+    }
+
+    setGalleryUploading(true)
+    try {
+      const { data: uploadTicket, error: ticketError } = await supabase.functions.invoke('pilot-race-gallery', {
+        body: {
+          action: 'prepare',
+          driverId: circuitDriverId,
+          accessCode: circuitPilotCode,
+          fileName: file.name,
+          contentType: file.type.toLowerCase(),
+          fileSize: file.size,
+        },
+      })
+
+      if (ticketError || uploadTicket?.ok !== true || !uploadTicket.path || !uploadTicket.token) {
+        let message = uploadTicket?.error || ticketError?.message || 'Não foi possível preparar o envio.'
+        try {
+          const response = (ticketError as { context?: Response } | null)?.context
+          if (response) {
+            const payload = await response.clone().json()
+            if (typeof payload.error === 'string') message = payload.error
+          }
+        } catch {
+          // Preserve the fallback message if the response is not JSON.
+        }
+        notify(message)
+        return
+      }
+
+      const { error: storageError } = await supabase.storage
+        .from('race-gallery')
+        .uploadToSignedUrl(uploadTicket.path, uploadTicket.token, file, {
+          contentType: file.type.toLowerCase(),
+          cacheControl: '3600',
+        })
+
+      if (storageError) {
+        notify('Não foi possível enviar o arquivo: ' + storageError.message)
+        return
+      }
+
+      const { data: finalResult, error: finalError } = await supabase.functions.invoke('pilot-race-gallery', {
+        body: {
+          action: 'finalize',
+          driverId: circuitDriverId,
+          accessCode: circuitPilotCode,
+          storagePath: uploadTicket.path,
+          mediaType,
+          contentType: file.type.toLowerCase(),
+          fileName: file.name,
+          caption: galleryCaption,
+        },
+      })
+
+      if (finalError || finalResult?.ok !== true) {
+        let message = finalResult?.error || finalError?.message || 'O arquivo foi enviado, mas não foi possível publicá-lo.'
+        try {
+          const response = (finalError as { context?: Response } | null)?.context
+          if (response) {
+            const payload = await response.clone().json()
+            if (typeof payload.error === 'string') message = payload.error
+          }
+        } catch {
+          // Keep the server message when available.
+        }
+        notify(message)
+        return
+      }
+
+      setGalleryFile(null)
+      setGalleryCaption('')
+      await loadGallery()
+      notify('Mídia publicada na Galeria da Corrida!')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Ocorreu um erro ao publicar a mídia.')
+    } finally {
+      setGalleryUploading(false)
+    }
+  }
+
   function generateCircuitPilotCode() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     const bytes = new Uint8Array(14)
@@ -1498,6 +1653,7 @@ function App() {
     { page: 'pilot' as Page, label: 'Área do Piloto', icon: UserRound },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
     { page: 'fans' as Page, label: 'Torcida', icon: Heart },
+    { page: 'gallery' as Page, label: 'Galeria', icon: Images },
   ]
 
   return (
@@ -2236,6 +2392,133 @@ function App() {
               </section>
 
               <p className="fan-privacy-note">A participação não exige cadastro. Curtidas, favoritos e comentários ficam associados a um identificador aleatório salvo neste navegador. O nome exibido é informado pelo visitante e não tem verificação de identidade civil. Trocar de navegador ou limpar os dados do site cria uma nova identificação.</p>
+            </>
+          )}
+
+          {activePage === 'gallery' && (
+            <>
+              <PageHeading
+                kicker="REGISTROS DA TEMPORADA"
+                title="GALERIA DA CORRIDA"
+                description="Fotos e vídeos registrados pelos pilotos. Os melhores momentos da Fórmula CLT, reunidos em um só lugar."
+              />
+
+              <section className="gallery-toolbar">
+                <div className="gallery-count">
+                  <div className="section-kicker">ÁLBUM DA TEMPORADA</div>
+                  <strong>{galleryItems.length} MÍDIA(S) PUBLICADA(S)</strong>
+                </div>
+                <div className="gallery-filters" aria-label="Filtrar galeria">
+                  <button type="button" className={galleryFilter === 'all' ? 'active' : ''} onClick={() => setGalleryFilter('all')}>TODOS</button>
+                  <button type="button" className={galleryFilter === 'image' ? 'active' : ''} onClick={() => setGalleryFilter('image')}><Images size={14} /> FOTOS</button>
+                  <button type="button" className={galleryFilter === 'video' ? 'active' : ''} onClick={() => setGalleryFilter('video')}><Video size={14} /> VÍDEOS</button>
+                </div>
+              </section>
+
+              {circuitPilotVerified && activePilotProfile ? (
+                <section className="panel gallery-upload-panel">
+                  <div className="gallery-upload-heading">
+                    <div>
+                      <div className="section-kicker">CONTRIBUIÇÃO DOS PILOTOS</div>
+                      <h3>COMPARTILHE UM <span>MOMENTO DA CORRIDA</span></h3>
+                      <p>Publicado como {activePilotProfile.full_name} · Kart #{activePilotProfile.kart_number}</p>
+                    </div>
+                    <UploadCloud size={23} />
+                  </div>
+                  <form className="gallery-upload-form" onSubmit={publishGalleryMedia}>
+                    <label className="gallery-file-picker">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                        onChange={event => {
+                          const selectedFile = event.target.files?.[0] || null
+                          event.target.value = ''
+                          setGalleryFile(selectedFile)
+                        }}
+                        disabled={galleryUploading}
+                      />
+                      <Images size={20} />
+                      <span>{galleryFile ? galleryFile.name : 'ESCOLHER FOTO OU VÍDEO'}</span>
+                      <small>{galleryFile ? (galleryFile.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB' : 'JPG, PNG, WEBP, GIF, MP4 ou WEBM'}</small>
+                    </label>
+                    <label className="gallery-caption-field">
+                      LEGENDA (OPCIONAL)
+                      <input
+                        type="text"
+                        value={galleryCaption}
+                        onChange={event => setGalleryCaption(event.target.value)}
+                        placeholder="Ex.: Ultrapassagem na última volta..."
+                        maxLength={180}
+                        disabled={galleryUploading}
+                      />
+                    </label>
+                    <div className="gallery-upload-footer">
+                      <span>Fotos até 10 MB · Vídeos até 50 MB</span>
+                      <button className="primary-btn" type="submit" disabled={galleryUploading || !galleryFile}>
+                        <UploadCloud size={15} /> {galleryUploading ? 'ENVIANDO...' : 'PUBLICAR NA GALERIA'}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              ) : (
+                <section className="panel gallery-pilot-notice">
+                  <div className="gallery-pilot-notice-icon"><UserRound size={20} /></div>
+                  <div>
+                    <strong>VOCÊ É PILOTO DA FÓRMULA CLT?</strong>
+                    <p>Entre na Área do Piloto com seu código individual para publicar fotos e vídeos. A galeria continua aberta para todos visualizarem.</p>
+                  </div>
+                  <button type="button" className="secondary-btn" onClick={() => navigate('pilot')}>ENTRAR NA ÁREA DO PILOTO <ArrowUpRight size={14} /></button>
+                </section>
+              )}
+
+              <section className="gallery-grid">
+                {galleryLoading && <div className="panel gallery-empty"><Activity size={22} /><strong>CARREGANDO GALERIA...</strong></div>}
+                {!galleryLoading && filteredGalleryItems.map(item => {
+                  const driver = drivers.find(person => person.id === item.driver_id)
+                  const team = teams.find(person => person.id === driver?.team_id)
+                  const publicUrl = supabase.storage.from('race-gallery').getPublicUrl(item.storage_path).data.publicUrl
+                  return (
+                    <article className="panel gallery-card" key={item.id}>
+                      <div className="gallery-card-media">
+                        {item.media_type === 'video'
+                          ? <video src={publicUrl} controls playsInline preload="metadata" />
+                          : <img src={publicUrl} alt={item.caption || ('Foto publicada por ' + (driver?.full_name || 'piloto'))} loading="lazy" />}
+                        <span className="gallery-media-type">{item.media_type === 'video' ? <><Video size={12} /> VÍDEO</> : <><Images size={12} /> FOTO</>}</span>
+                      </div>
+                      <div className="gallery-card-info">
+                        <div className="gallery-publisher">
+                          <span className="gallery-publisher-avatar" style={{ background: team?.color || '#252c38' }}>
+                            {driver?.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={16} />}
+                          </span>
+                          <span className="gallery-publisher-name">
+                            <strong>{driver?.nickname || driver?.full_name || 'Piloto'}</strong>
+                            <small>KART #{driver?.kart_number || '—'} · {team?.name || 'SEM ESCUDERIA'}</small>
+                          </span>
+                          <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
+                        </div>
+                        {item.caption && <p className="gallery-card-caption">{item.caption}</p>}
+                        <div className="gallery-card-file-meta">
+                          {item.media_type === 'video' ? 'VÍDEO' : 'FOTO'} · {(item.file_size_bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+                {!galleryLoading && galleryItems.length === 0 && (
+                  <div className="panel gallery-empty">
+                    <Images size={28} />
+                    <strong>A GALERIA AINDA ESTÁ VAZIA</strong>
+                    <span>Quando os pilotos publicarem fotos e vídeos, os registros aparecerão aqui para todos.</span>
+                  </div>
+                )}
+                {!galleryLoading && galleryItems.length > 0 && filteredGalleryItems.length === 0 && (
+                  <div className="panel gallery-empty">
+                    <Images size={26} />
+                    <strong>NENHUMA MÍDIA NESTE FILTRO</strong>
+                    <span>Escolha outra categoria para ver os registros publicados.</span>
+                  </div>
+                )}
+              </section>
             </>
           )}
 
