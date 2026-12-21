@@ -1974,16 +1974,16 @@ function App() {
             <>
               <section className="hero">
                 <div className="hero-copy">
-                  <div className="eyebrow"><span /> A TEMPORADA COMEÇA AQUI</div>
-                  <h1>ONDE A<br /><em>DISPUTA</em> ACONTECE.</h1>
-                  <p>Velocidade, estratégia e rivalidade. Acompanhe tudo sobre a temporada 2027 da Fórmula CLT.</p>
+                  <div className="eyebrow"><span /> PORTAL OFICIAL · TEMPORADA 2027</div>
+                  <h1>O GRID EM<br /><em>DESTAQUE.</em></h1>
+                  <p>Notícias, comunicados, bastidores e tudo o que movimenta a temporada 2027 da Fórmula CLT.</p>
                   <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button><button className="text-btn" onClick={() => navigate('race-center')}>CENTRAL DE CORRIDAS <span>↗</span></button></div>
                 </div>
                 <div className="hero-visual"><div className="hero-number">27</div><div className="speed-line line-one" /><div className="speed-line line-two" /><div className="speed-line line-three" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-chip"><Zap size={14} fill="currentColor" /> FULL THROTTLE</div><div className="hero-caption">FORMULA CLT <span>•</span> 2027</div></div>
                 <div className="hero-stamp">F<br />CLT</div>
               </section>
 
-              <section className="section-heading"><div><div className="section-kicker">CENTRAL DA TEMPORADA</div><h2>PAINEL DO CAMPEONATO</h2></div><div className="updated"><span /> {demoMode ? 'AGUARDANDO CONEXÃO DO BANCO' : 'DADOS DO CAMPEONATO'}</div></section>
+              <section className="section-heading"><div><div className="section-kicker">VISÃO GERAL · TEMPORADA 2027</div><h2>O CAMPEONATO EM NÚMEROS</h2></div><div className="updated"><span /> {demoMode ? 'AGUARDANDO CONEXÃO DO BANCO' : 'DADOS DO CAMPEONATO'}</div></section>
               <section className="stats-grid">
                 <article className="stat-card"><div className="stat-top"><span>PILOTOS INSCRITOS</span><Users size={17} /></div><div className="stat-value">{drivers.length}<small> pilotos</small></div><div className="stat-foot">Cadastros ativos</div></article>
                 <article className="stat-card"><div className="stat-top"><span>ETAPAS NO CALENDÁRIO</span><CalendarDays size={17} /></div><div className="stat-value">{rounds.length}<small> etapas</small></div><div className="stat-foot">Temporada 2027</div></article>
