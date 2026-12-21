@@ -190,6 +190,21 @@ type GalleryMedia = {
   created_at: string
 }
 
+type NewsPost = {
+  id: string
+  title: string
+  category: 'Comunicado' | 'Temporada' | 'Etapa' | 'Bastidores' | 'Escuderia'
+  excerpt: string
+  body: string
+  cover_image_url: string | null
+  is_published: boolean
+  is_featured: boolean
+  published_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
 const RESERVED_FAN_NAME_WORDS = new Set([
   'teste', 'test', 'anonimo', 'anonima', 'anonymous', 'torcida',
   'torcedor', 'torcedora', 'visitante', 'usuario', 'admin',
