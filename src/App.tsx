@@ -98,6 +98,23 @@ function formatRaceMetricValue(value: number, metric: RaceMetric) {
   return value.toFixed(1).replace('.', ',') + ' km/h'
 }
 
+function getSessionKindLabel(kind: string) {
+  const labels: Record<string, string> = {
+    practice: 'TREINO',
+    qualifying: 'CLASSIFICAÇÃO',
+    race: 'CORRIDA',
+    time_trial: 'TOMADA DE TEMPO',
+    other: 'SESSÃO',
+  }
+  return labels[kind] || 'SESSÃO'
+}
+
+function formatRaceGap(milliseconds: number | null | undefined) {
+  if (milliseconds === null || milliseconds === undefined || !Number.isFinite(milliseconds)) return '—'
+  if (milliseconds === 0) return 'LÍDER'
+  return '+' + (milliseconds / 1000).toFixed(3).replace('.', ',') + 's'
+}
+
 function normalizeDriverMatch(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 }
@@ -140,7 +157,7 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'people' | 'calendar' | 'fans' | 'gallery' | 'pilot'
+type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'calendar' | 'fans' | 'gallery' | 'pilot'
 
 type FanStats = {
   likes: number
@@ -212,6 +229,7 @@ function App() {
   const [peopleTab, setPeopleTab] = useState<'drivers' | 'teams'>('drivers')
   const [calendarTab, setCalendarTab] = useState<'calendar' | 'circuit'>('calendar')
   const [selectedCircuitRoundId, setSelectedCircuitRoundId] = useState('')
+  const [selectedRaceCenterRoundId, setSelectedRaceCenterRoundId] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [drivers, setDrivers] = useState<Driver[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -494,7 +512,7 @@ function App() {
   }, [isAdmin])
 
   useEffect(() => {
-    if (activePage !== 'overview') return
+    if (activePage !== 'overview' && activePage !== 'race-center') return
     loadRaceAnalytics()
     const refreshId = window.setInterval(loadRaceAnalytics, 30000)
     return () => window.clearInterval(refreshId)
@@ -585,6 +603,17 @@ function App() {
   const raceChartMin = raceChartValues.length ? Math.min(...raceChartValues) : 0
   const raceChartMax = raceChartValues.length ? Math.max(...raceChartValues) : 1
   const raceChartHasValues = raceChartValues.length > 0
+  const selectedRaceCenterRound = rounds.find(round => round.id === selectedRaceCenterRoundId) || null
+  const selectedRaceCenterSessions = selectedRaceCenterRound
+    ? raceChartSessions.filter(session => session.round_id === selectedRaceCenterRound.id)
+    : []
+  const selectedRaceCenterSessionIds = new Set(selectedRaceCenterSessions.map(session => session.id))
+  const selectedRaceCenterResults = raceResults.filter(result => selectedRaceCenterSessionIds.has(result.session_id))
+  const selectedRaceCenterLaps = selectedRaceCenterResults.reduce((total, result) => total + Math.max(0, Number(result.laps_completed || 0)), 0)
+  const selectedRaceCenterBestLap = selectedRaceCenterResults.reduce(
+    (best, result) => result.best_lap_ms > 0 && result.best_lap_ms < best ? result.best_lap_ms : best,
+    Number.POSITIVE_INFINITY,
+  )
   const visibleFanComments = useMemo(
     () => commentFilterDriverId === 'all'
       ? fanComments
@@ -1635,6 +1664,17 @@ function App() {
     setMobileOpen(false)
   }
 
+  function openRaceCenterRound(roundId: string) {
+    setSelectedRaceCenterRoundId(roundId)
+    navigate('race-center')
+  }
+
+  function openRaceCenterCircuit(roundId: string) {
+    setSelectedCircuitRoundId(roundId)
+    setCalendarTab('circuit')
+    navigate('calendar')
+  }
+
   function selectCircuitPilot(driverId: string) {
     setCircuitDriverId(driverId)
     setCircuitPilotCode('')
@@ -1649,6 +1689,7 @@ function App() {
   const navItems = [
     { page: 'overview' as Page, label: 'Visão geral', icon: Gauge },
     { page: 'standings' as Page, label: 'Classificação', icon: Trophy },
+    { page: 'race-center' as Page, label: 'Central de corridas', icon: Flag },
     { page: 'people' as Page, label: 'Pilotos & equipes', icon: Users },
     { page: 'pilot' as Page, label: 'Área do Piloto', icon: UserRound },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
@@ -1705,7 +1746,7 @@ function App() {
                   <div className="eyebrow"><span /> A TEMPORADA COMEÇA AQUI</div>
                   <h1>ONDE A<br /><em>DISPUTA</em> ACONTECE.</h1>
                   <p>Velocidade, estratégia e rivalidade. Acompanhe tudo sobre a temporada 2027 da Fórmula CLT.</p>
-                  <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button></div>
+                  <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button><button className="text-btn" onClick={() => navigate('race-center')}>CENTRAL DE CORRIDAS <span>↗</span></button></div>
                 </div>
                 <div className="hero-visual"><div className="hero-number">27</div><div className="speed-line line-one" /><div className="speed-line line-two" /><div className="speed-line line-three" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-chip"><Zap size={14} fill="currentColor" /> FULL THROTTLE</div><div className="hero-caption">FORMULA CLT <span>•</span> 2027</div></div>
                 <div className="hero-stamp">F<br />CLT</div>
@@ -1945,6 +1986,230 @@ function App() {
                 </article>
               </section>
               <section className="panel calendar-panel"><div className="panel-header"><div><div className="section-kicker">ROAD TO THE TITLE</div><h3>CALENDÁRIO <span>2027</span></h3></div><button className="view-all" onClick={() => navigate('calendar')}>TODAS AS ETAPAS <ArrowUpRight size={15} /></button></div><div className="rounds-grid">{rounds.slice(0, 6).map(round => <div className={'round-card ' + (round.status === 'upcoming' && round.round_number === nextRound?.round_number ? 'round-next' : '')} key={round.id}><div className="round-top"><span>ETAPA {String(round.round_number).padStart(2, '0')}</span>{round.round_number === nextRound?.round_number && <span className="round-dot" />}</div><strong>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</strong><div className="round-bottom"><span>{round.venue || 'LOCAL A DEFINIR'}</span><span>{String(round.round_number).padStart(2, '0')} / 12</span></div></div>)}</div></section>
+            </>
+          )}
+
+          {activePage === 'race-center' && (
+            <>
+              <PageHeading
+                kicker="RACE CONTROL"
+                title="CENTRAL DE CORRIDAS"
+                description="Acompanhe cada etapa da temporada, consulte os relatórios oficiais e explore os dados de desempenho dos pilotos."
+              />
+
+              {!selectedRaceCenterRound ? (
+                <>
+                  <section className="race-center-intro panel">
+                    <div className="race-center-intro-copy">
+                      <div className="section-kicker">TEMPORADA 2027</div>
+                      <h2>12 ETAPAS. <span>UMA SÓ DISPUTA.</span></h2>
+                      <p>Escolha uma etapa para consultar sua programação, o circuito e os resultados publicados pela organização.</p>
+                    </div>
+                    <div className="race-center-intro-stats">
+                      <div><strong>{rounds.length}</strong><span>ETAPAS</span></div>
+                      <div><strong>{raceSessions.length}</strong><span>SESSÕES</span></div>
+                      <div><strong>{raceResults.length}</strong><span>RESULTADOS</span></div>
+                    </div>
+                  </section>
+
+                  {raceAnalyticsLoading && <div className="panel race-center-loading"><Activity size={18} /> ATUALIZANDO DADOS DAS CORRIDAS...</div>}
+
+                  <section className="race-center-stage-grid">
+                    {rounds.map(round => {
+                      const roundSessions = raceSessions.filter(session => session.round_id === round.id)
+                      const roundResults = raceResults.filter(result => roundSessions.some(session => session.id === result.session_id))
+                      const statusLabel = round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'PROGRAMADA'
+                      const statusClass = round.status === 'completed' ? 'done' : round.status === 'postponed' ? 'delayed' : 'upcoming'
+                      return (
+                        <article className="panel race-center-stage-card" key={round.id}>
+                          <div className="race-center-stage-top">
+                            <span className="race-center-round-number">ETAPA {String(round.round_number).padStart(2, '0')}</span>
+                            <span className={'race-center-status ' + statusClass}>{statusLabel}</span>
+                          </div>
+                          <h3>{round.title}</h3>
+                          <div className="race-center-stage-meta">
+                            <span><MapPin size={13} /> {round.venue || 'Local a definir'}</span>
+                            <span><CalendarDays size={13} /> {round.race_date ? new Date(round.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span>
+                          </div>
+                          <div className="race-center-stage-data">
+                            <span><FileText size={13} /> {roundSessions.length} sessão(ões)</span>
+                            <span><Users size={13} /> {roundResults.length} resultado(s)</span>
+                          </div>
+                          <button type="button" className="race-center-open-btn" onClick={() => openRaceCenterRound(round.id)}>
+                            VER CENTRAL DA ETAPA <ArrowUpRight size={15} />
+                          </button>
+                        </article>
+                      )
+                    })}
+                    {rounds.length === 0 && (
+                      <div className="panel race-center-loading">Nenhuma etapa cadastrada no calendário.</div>
+                    )}
+                  </section>
+                  <div className="race-center-footnote"><Shield size={13} /> Os resultados oficiais são publicados pela organização após a conferência dos relatórios LapTime.</div>
+                </>
+              ) : (
+                <>
+                  <div className="race-center-detail-toolbar">
+                    <button type="button" className="race-center-back-btn" onClick={() => setSelectedRaceCenterRoundId('')}>← TODAS AS ETAPAS</button>
+                    <span>ETAPA {String(selectedRaceCenterRound.round_number).padStart(2, '0')} / 12</span>
+                  </div>
+
+                  <section className="panel race-center-detail-hero">
+                    <div className="race-center-detail-copy">
+                      <div className="section-kicker">FÓRMULA CLT · TEMPORADA 2027</div>
+                      <h2>{selectedRaceCenterRound.title}</h2>
+                      <div className="race-center-detail-meta">
+                        <span><MapPin size={14} /> {selectedRaceCenterRound.venue || 'Local a definir'}</span>
+                        <span><CalendarDays size={14} /> {selectedRaceCenterRound.race_date ? new Date(selectedRaceCenterRound.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span>
+                        <span className={'race-center-status ' + (selectedRaceCenterRound.status === 'completed' ? 'done' : selectedRaceCenterRound.status === 'postponed' ? 'delayed' : 'upcoming')}>{selectedRaceCenterRound.status === 'completed' ? 'CONCLUÍDA' : selectedRaceCenterRound.status === 'postponed' ? 'ADIADA' : 'PROGRAMADA'}</span>
+                      </div>
+                    </div>
+                    <div className="race-center-detail-actions">
+                      {selectedRaceCenterRound.circuit_image_url && (
+                        <button type="button" className="race-center-map-btn" onClick={() => openRaceCenterCircuit(selectedRaceCenterRound.id)}>
+                          <Route size={15} /> ABRIR MAPA INTERATIVO
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="race-center-import-btn"
+                          onClick={() => {
+                            setRaceImportRoundId(selectedRaceCenterRound.id)
+                            setShowRaceImport(true)
+                            navigate('overview')
+                          }}
+                        >
+                          <FileUp size={15} /> IMPORTAR RELATÓRIO
+                        </button>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="race-center-stat-grid">
+                    <article className="stat-card">
+                      <div className="stat-top"><span>SESSÕES IMPORTADAS</span><FileText size={16} /></div>
+                      <div className="stat-value">{selectedRaceCenterSessions.length}</div>
+                      <div className="stat-foot">Treinos, classificação e corrida</div>
+                    </article>
+                    <article className="stat-card">
+                      <div className="stat-top"><span>RESULTADOS</span><Users size={16} /></div>
+                      <div className="stat-value">{selectedRaceCenterResults.length}</div>
+                      <div className="stat-foot">Registros reconhecidos nos PDFs</div>
+                    </article>
+                    <article className="stat-card">
+                      <div className="stat-top"><span>VOLTAS REGISTRADAS</span><Activity size={16} /></div>
+                      <div className="stat-value">{selectedRaceCenterLaps}</div>
+                      <div className="stat-foot">Somatório das sessões desta etapa</div>
+                    </article>
+                    <article className="stat-card">
+                      <div className="stat-top"><span>MELHOR VOLTA</span><Gauge size={16} /></div>
+                      <div className="stat-value race-center-best-lap">{Number.isFinite(selectedRaceCenterBestLap) ? formatLapTime(selectedRaceCenterBestLap) : '—'}</div>
+                      <div className="stat-foot">Melhor tempo publicado nesta etapa</div>
+                    </article>
+                  </section>
+
+                  {selectedRaceCenterRound.circuit_image_url ? (
+                    <section className="panel race-center-track-panel">
+                      <div className="race-center-section-heading">
+                        <div><div className="section-kicker">TRACK OVERVIEW</div><h3>MAPA DO <span>CIRCUITO</span></h3></div>
+                        <button type="button" className="race-center-map-btn" onClick={() => openRaceCenterCircuit(selectedRaceCenterRound.id)}><Route size={14} /> VER MAPA INTERATIVO</button>
+                      </div>
+                      <div className="race-center-track-preview">
+                        <img src={selectedRaceCenterRound.circuit_image_url} alt={'Mapa do circuito da ' + selectedRaceCenterRound.title} loading="lazy" />
+                      </div>
+                    </section>
+                  ) : (
+                    <section className="panel race-center-track-missing">
+                      <Route size={20} />
+                      <div><strong>MAPA DO CIRCUITO AINDA NÃO PUBLICADO</strong><span>A organização poderá adicionar o mapa desta etapa no Calendário.</span></div>
+                      <button type="button" className="race-center-map-btn" onClick={() => openRaceCenterCircuit(selectedRaceCenterRound.id)}>ABRIR CIRCUITO</button>
+                    </section>
+                  )}
+
+                  <section className="race-center-sessions-section">
+                    <div className="race-center-section-heading">
+                      <div><div className="section-kicker">OFFICIAL LAPTIME DATA</div><h3>SESSÕES & <span>RESULTADOS</span></h3></div>
+                      <span className="race-center-session-count">{selectedRaceCenterSessions.length} SESSÃO(ÕES)</span>
+                    </div>
+
+                    {raceAnalyticsLoading && selectedRaceCenterSessions.length === 0 ? (
+                      <div className="panel race-center-loading"><Activity size={18} /> CARREGANDO RELATÓRIOS...</div>
+                    ) : selectedRaceCenterSessions.length > 0 ? (
+                      <div className="race-center-session-list">
+                        {selectedRaceCenterSessions.map(session => {
+                          const sessionResults = raceResults
+                            .filter(result => result.session_id === session.id)
+                            .sort((a, b) => Number(b.is_classified) - Number(a.is_classified) || a.position - b.position)
+                          return (
+                            <article className="panel race-center-session-card" key={session.id}>
+                              <div className="race-center-session-header">
+                                <div>
+                                  <span className="race-center-session-kind">{getSessionKindLabel(session.session_kind)}</span>
+                                  <h4>{session.session_name}</h4>
+                                  <p>{session.report_title || session.report_file_name}</p>
+                                </div>
+                                <div className="race-center-session-header-meta">
+                                  <strong>{sessionResults.length}</strong>
+                                  <span>RESULTADOS</span>
+                                  <time dateTime={session.imported_at}>{new Date(session.imported_at).toLocaleDateString('pt-BR')}</time>
+                                </div>
+                              </div>
+                              {sessionResults.length > 0 ? (
+                                <div className="table-wrap race-center-results-wrap">
+                                  <table className="race-center-results-table">
+                                    <thead><tr><th>POS.</th><th>KART</th><th>PILOTO</th><th>VOLTAS</th><th>MELHOR VOLTA</th><th>VEL. MÉDIA</th><th>INTERVALO</th></tr></thead>
+                                    <tbody>
+                                      {sessionResults.map(result => {
+                                        const driver = drivers.find(item => item.id === result.driver_id)
+                                        const team = teams.find(item => item.id === driver?.team_id)
+                                        const averageSpeed = result.average_speed_kmh === null ? '—' : Number(result.average_speed_kmh).toFixed(1).replace('.', ',') + ' km/h'
+                                        return (
+                                          <tr key={result.id}>
+                                            <td><span className={result.is_classified && result.position === 1 ? 'race-center-position first' : 'race-center-position'}>{result.is_classified ? result.position : 'NC'}</span></td>
+                                            <td className="number-cell">{result.reported_kart_number}</td>
+                                            <td>
+                                              <div className="race-center-driver-cell">
+                                                <span className="race-center-driver-team-dot" style={{ background: team?.color || '#6b7482' }} />
+                                                <span><strong>{driver?.full_name || result.reported_driver_name}</strong>{team && <small>{team.name}</small>}</span>
+                                              </div>
+                                            </td>
+                                            <td>{result.laps_completed}</td>
+                                            <td className="race-center-lap-time">{formatLapTime(result.best_lap_ms)}</td>
+                                            <td>{averageSpeed}</td>
+                                            <td className="muted-cell">{result.is_classified && result.position === 1 ? 'LÍDER' : formatRaceGap(result.gap_to_leader_ms)}</td>
+                                          </tr>
+                                        )
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              ) : (
+                                <div className="race-center-no-results">O relatório foi importado, mas ainda não há resultados associados a esta sessão.</div>
+                              )}
+                            </article>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="panel race-center-no-sessions">
+                        <div className="race-center-no-sessions-icon"><FileText size={28} /></div>
+                        <strong>NENHUM RELATÓRIO PUBLICADO PARA ESTA ETAPA</strong>
+                        <p>Quando a organização importar o PDF LapTime desta etapa, os resultados, tempos, voltas e velocidades aparecerão automaticamente aqui.</p>
+                        {isAdmin && (
+                          <button type="button" className="race-center-import-btn" onClick={() => {
+                            setRaceImportRoundId(selectedRaceCenterRound.id)
+                            setShowRaceImport(true)
+                            navigate('overview')
+                          }}>
+                            <FileUp size={15} /> IMPORTAR PRIMEIRO RELATÓRIO
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                </>
+              )}
             </>
           )}
 
