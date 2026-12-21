@@ -157,7 +157,9 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'calendar' | 'fans' | 'gallery' | 'pilot'
+type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'profile' | 'calendar' | 'fans' | 'gallery' | 'pilot'
+
+type SelectedProfile = { kind: 'driver' | 'team'; id: string }
 
 type FanStats = {
   likes: number
@@ -230,6 +232,7 @@ function App() {
   const [calendarTab, setCalendarTab] = useState<'calendar' | 'circuit'>('calendar')
   const [selectedCircuitRoundId, setSelectedCircuitRoundId] = useState('')
   const [selectedRaceCenterRoundId, setSelectedRaceCenterRoundId] = useState('')
+  const [selectedProfile, setSelectedProfile] = useState<SelectedProfile | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [drivers, setDrivers] = useState<Driver[]>([])
   const [teams, setTeams] = useState<Team[]>([])
@@ -489,7 +492,7 @@ function App() {
   }, [activePage, loadFanComments])
 
   useEffect(() => {
-    if (activePage === 'gallery') loadGallery()
+    if (activePage === 'gallery' || activePage === 'profile') loadGallery()
   }, [activePage, loadGallery])
 
   useEffect(() => {
@@ -512,7 +515,7 @@ function App() {
   }, [isAdmin])
 
   useEffect(() => {
-    if (activePage !== 'overview' && activePage !== 'race-center') return
+    if (activePage !== 'overview' && activePage !== 'race-center' && activePage !== 'profile') return
     loadRaceAnalytics()
     const refreshId = window.setInterval(loadRaceAnalytics, 30000)
     return () => window.clearInterval(refreshId)
@@ -614,6 +617,72 @@ function App() {
     (best, result) => result.best_lap_ms > 0 && result.best_lap_ms < best ? result.best_lap_ms : best,
     Number.POSITIVE_INFINITY,
   )
+  const selectedProfileDriver = selectedProfile?.kind === 'driver'
+    ? drivers.find(driver => driver.id === selectedProfile.id) || null
+    : null
+  const selectedProfileTeam = selectedProfile?.kind === 'team'
+    ? teams.find(team => team.id === selectedProfile.id) || null
+    : null
+  const selectedProfileMembers = selectedProfileTeam
+    ? drivers.filter(driver => driver.team_id === selectedProfileTeam.id).sort((a, b) => a.full_name.localeCompare(b.full_name))
+    : selectedProfileDriver ? [selectedProfileDriver] : []
+  const selectedProfileDriverIds = new Set(selectedProfileMembers.map(driver => driver.id))
+  const selectedProfileRows = useMemo(() => {
+    if (!selectedProfile) return []
+    const driverIds = selectedProfile.kind === 'driver'
+      ? new Set([selectedProfile.id])
+      : new Set(drivers.filter(driver => driver.team_id === selectedProfile.id).map(driver => driver.id))
+    return raceResults
+      .filter(result => driverIds.has(result.driver_id))
+      .map(result => {
+        const session = raceSessions.find(item => item.id === result.session_id)
+        return session ? { result, session, round: rounds.find(item => item.id === session.round_id) || null } : null
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => new Date(b.session.imported_at).getTime() - new Date(a.session.imported_at).getTime())
+  }, [selectedProfile, drivers, raceResults, raceSessions, rounds])
+  const selectedProfileRaceRows = selectedProfileRows.filter(item => item.session.session_kind === 'race')
+  const selectedProfileQualifyingRows = selectedProfileRows.filter(item => item.session.session_kind === 'qualifying')
+  const selectedProfileOfficialPoints = selectedProfileDriver
+    ? selectedProfileDriver.points
+    : selectedProfileMembers.reduce((total, driver) => total + driver.points, 0)
+  const selectedProfileOfficialWins = selectedProfileDriver
+    ? selectedProfileDriver.wins
+    : selectedProfileMembers.reduce((total, driver) => total + driver.wins, 0)
+  const selectedProfilePosition = selectedProfileDriver
+    ? sortedDrivers.findIndex(driver => driver.id === selectedProfileDriver.id) + 1
+    : selectedProfileTeam
+      ? [...teams].sort((a, b) =>
+          drivers.filter(driver => driver.team_id === b.id).reduce((sum, driver) => sum + driver.points, 0) -
+          drivers.filter(driver => driver.team_id === a.id).reduce((sum, driver) => sum + driver.points, 0)
+        ).findIndex(team => team.id === selectedProfileTeam.id) + 1
+      : 0
+  const selectedProfilePodiums = selectedProfileRaceRows.filter(item =>
+    item.result.is_classified && item.result.position >= 1 && item.result.position <= 3
+  ).length
+  const selectedProfilePoles = selectedProfileQualifyingRows.filter(item =>
+    item.result.is_classified && item.result.position === 1
+  ).length
+  const selectedProfileFastestLaps = selectedProfileRaceRows.filter(item => {
+    const times = raceResults
+      .filter(result => result.session_id === item.session.id && result.best_lap_ms > 0)
+      .map(result => result.best_lap_ms)
+    return times.length > 0 && item.result.best_lap_ms === Math.min(...times)
+  }).length
+  const selectedProfileTotalLaps = selectedProfileRaceRows.reduce(
+    (total, item) => total + Math.max(0, Number(item.result.laps_completed || 0)), 0
+  )
+  const selectedProfileBestLap = selectedProfileRaceRows.reduce(
+    (best, item) => item.result.best_lap_ms > 0 && item.result.best_lap_ms < best ? item.result.best_lap_ms : best,
+    Number.POSITIVE_INFINITY,
+  )
+  const selectedProfileAverageSpeedValues = selectedProfileRaceRows
+    .map(item => item.result.average_speed_kmh === null ? null : Number(item.result.average_speed_kmh))
+    .filter((value): value is number => value !== null && Number.isFinite(value) && value > 0)
+  const selectedProfileAverageSpeed = selectedProfileAverageSpeedValues.length
+    ? selectedProfileAverageSpeedValues.reduce((total, value) => total + value, 0) / selectedProfileAverageSpeedValues.length
+    : null
+  const selectedProfileGalleryItems = galleryItems.filter(item => selectedProfileDriverIds.has(item.driver_id))
   const visibleFanComments = useMemo(
     () => commentFilterDriverId === 'all'
       ? fanComments
@@ -1675,6 +1744,21 @@ function App() {
     navigate('calendar')
   }
 
+  function openDriverProfile(driverId: string) {
+    setSelectedProfile({ kind: 'driver', id: driverId })
+    navigate('profile')
+  }
+
+  function openTeamProfile(teamId: string) {
+    setSelectedProfile({ kind: 'team', id: teamId })
+    navigate('profile')
+  }
+
+  function closeProfile() {
+    setSelectedProfile(null)
+    navigate('people')
+  }
+
   function selectCircuitPilot(driverId: string) {
     setCircuitDriverId(driverId)
     setCircuitPilotCode('')
@@ -1728,7 +1812,7 @@ function App() {
       <main className="main">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu /></button>
-          <div className="breadcrumb">CAMPEONATO <span>/</span> <b>{navItems.find(item => item.page === activePage)?.label.toUpperCase()}</b></div>
+          <div className="breadcrumb">CAMPEONATO <span>/</span> <b>{activePage === 'profile' ? (selectedProfile?.kind === 'team' ? 'PERFIL DA ESCUDERIA' : 'PERFIL DO PILOTO') : navItems.find(item => item.page === activePage)?.label.toUpperCase()}</b></div>
           <div className="topbar-right">
             {demoMode && <span className="mode-label">MODO DE CONFIGURAÇÃO</span>}
             {isAdmin && <span className="admin-session"><Shield size={13} /> ADMIN</span>}
@@ -1974,7 +2058,7 @@ function App() {
                 <article className="panel standings-panel">
                   <div className="panel-header"><div><div className="section-kicker">DISPUTA PELO TÍTULO</div><h3>CLASSIFICAÇÃO <span>DE PILOTOS</span></h3></div><button className="view-all" onClick={() => navigate('standings')}>VER GERAL <ArrowUpRight size={15} /></button></div>
                   <div className="table-wrap"><table><thead><tr><th>POS.</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PTS.</th></tr></thead><tbody>
-                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
+                    {sortedDrivers.slice(0, 5).map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td><button type="button" className="profile-table-link" onClick={() => openDriverProfile(driver.id)}><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></button></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{isAdmin ? <input className="score-input" aria-label={'Vitórias de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.wins} onBlur={event => updateDriverStat(driver.id, 'wins', event.currentTarget.value)} /> : driver.wins}</td><td className="points-cell">{isAdmin ? <input className="score-input points-input" aria-label={'Pontos de ' + driver.full_name} type="number" min="0" step="1" defaultValue={driver.points} onBlur={event => updateDriverStat(driver.id, 'points', event.currentTarget.value)} /> : driver.points}</td></tr>)}
                     {sortedDrivers.length === 0 && <tr><td colSpan={5} className="empty-cell">Ainda não há pilotos cadastrados.</td></tr>}
                   </tbody></table></div>
                   <div className="panel-note"><Activity size={14} /> Pontuação informada pela organização do campeonato.</div>
@@ -2171,7 +2255,12 @@ function App() {
                                             <td>
                                               <div className="race-center-driver-cell">
                                                 <span className="race-center-driver-team-dot" style={{ background: team?.color || '#6b7482' }} />
-                                                <span><strong>{driver?.full_name || result.reported_driver_name}</strong>{team && <small>{team.name}</small>}</span>
+                                                <span>
+                                                  <button type="button" className="profile-inline-link" onClick={() => driver && openDriverProfile(driver.id)}>
+                                                    {driver?.full_name || result.reported_driver_name}
+                                                  </button>
+                                                  {team && <small>{team.name}</small>}
+                                                </span>
                                               </div>
                                             </td>
                                             <td>{result.laps_completed}</td>
@@ -2213,12 +2302,231 @@ function App() {
             </>
           )}
 
+          {activePage === 'profile' && (
+            <>
+              <div className="profile-page-toolbar">
+                <button type="button" className="profile-back-btn" onClick={closeProfile}>← VOLTAR PARA PILOTOS & EQUIPES</button>
+                <span>PERFIL OFICIAL · FÓRMULA CLT 2027</span>
+              </div>
+
+              {selectedProfileDriver ? (
+                <>
+                  <section className="panel profile-driver-hero" style={{ '--profile-accent': teams.find(team => team.id === selectedProfileDriver.team_id)?.color || '#ed2939' } as React.CSSProperties}>
+                    <div className="profile-driver-photo">
+                      {selectedProfileDriver.photo_url
+                        ? <img src={selectedProfileDriver.photo_url} alt={'Foto de ' + selectedProfileDriver.full_name} />
+                        : <div className="profile-photo-empty"><UserRound size={48} /><span>FOTO DO PILOTO</span></div>}
+                      <span className="profile-kart-number">#{selectedProfileDriver.kart_number}</span>
+                    </div>
+                    <div className="profile-driver-copy">
+                      <div className="section-kicker">PILOTO · TEMPORADA 2027</div>
+                      <h1>{selectedProfileDriver.nickname || selectedProfileDriver.full_name}</h1>
+                      {selectedProfileDriver.nickname && <p className="profile-real-name">{selectedProfileDriver.full_name}</p>}
+                      <div className="profile-driver-tags">
+                        <span>POSIÇÃO {selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</span>
+                        <span>KART #{selectedProfileDriver.kart_number}</span>
+                        <button type="button" onClick={() => selectedProfileDriver.team_id && openTeamProfile(selectedProfileDriver.team_id)}>
+                          {teams.find(team => team.id === selectedProfileDriver.team_id)?.name || 'SEM ESCUDERIA'} <ArrowUpRight size={12} />
+                        </button>
+                      </div>
+                      <p className="profile-driver-intro">
+                        {selectedProfileDriver.bio || 'Este piloto ainda não adicionou uma biografia. Volte em breve para conhecer sua trajetória na Fórmula CLT.'}
+                      </p>
+                      {selectedProfileDriver.instagram_handle && (
+                        <a className="profile-instagram-link" href={'https://www.instagram.com/' + selectedProfileDriver.instagram_handle + '/'} target="_blank" rel="noreferrer">
+                          <Instagram size={14} /> @{selectedProfileDriver.instagram_handle}
+                        </a>
+                      )}
+                    </div>
+                    <div className="profile-driver-points">
+                      <span>PONTOS OFICIAIS</span>
+                      <strong>{selectedProfileDriver.points}</strong>
+                      <small>NA TEMPORADA 2027</small>
+                    </div>
+                  </section>
+
+                  <section className="profile-stat-grid">
+                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO NO CAMPEONATO</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">Classificação oficial</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>VITÓRIAS OFICIAIS</span><Flag size={16} /></div><div className="stat-value">{selectedProfileDriver.wins}</div><div className="stat-foot">Dados administrados pela organização</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>PÓDIOS LAPTIME</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePodiums}</div><div className="stat-foot">Top 3 em sessões de corrida importadas</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>POLES LAPTIME</span><Gauge size={16} /></div><div className="stat-value">{selectedProfilePoles}</div><div className="stat-foot">1º lugar em classificações importadas</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>VOLTAS EM CORRIDA</span><Activity size={16} /></div><div className="stat-value">{selectedProfileTotalLaps}</div><div className="stat-foot">Somatório dos relatórios de corrida</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>MELHOR VOLTA</span><Zap size={16} /></div><div className="stat-value profile-best-lap">{Number.isFinite(selectedProfileBestLap) ? formatLapTime(selectedProfileBestLap) : '—'}</div><div className="stat-foot">Melhor tempo nas corridas importadas</div></article>
+                  </section>
+
+                  <div className="profile-content-grid">
+                    <section className="panel profile-info-panel">
+                      <div className="panel-header"><div><div className="section-kicker">IDENTIDADE</div><h3>SOBRE O <span>PILOTO</span></h3></div><UserRound size={19} /></div>
+                      <div className="profile-info-row"><span>Nome oficial</span><strong>{selectedProfileDriver.full_name}</strong></div>
+                      <div className="profile-info-row"><span>Nome de exibição</span><strong>{selectedProfileDriver.nickname || 'Não informado'}</strong></div>
+                      <div className="profile-info-row"><span>Número do kart</span><strong>#{selectedProfileDriver.kart_number}</strong></div>
+                      <div className="profile-info-row"><span>Escuderia</span><strong>{teams.find(team => team.id === selectedProfileDriver.team_id)?.name || 'Sem escuderia'}</strong></div>
+                      <div className="profile-info-row"><span>Velocidade média</span><strong>{selectedProfileAverageSpeed === null ? '—' : selectedProfileAverageSpeed.toFixed(1).replace('.', ',') + ' km/h'}</strong></div>
+                    </section>
+                    <section className="panel profile-performance-panel">
+                      <div className="panel-header"><div><div className="section-kicker">DESEMPENHO</div><h3>NÚMEROS <span>DA TEMPORADA</span></h3></div><BarChart3 size={19} /></div>
+                      <div className="profile-performance-highlight"><strong>{selectedProfileRaceRows.length}</strong><span>resultados de corrida importados</span></div>
+                      <div className="profile-performance-highlight"><strong>{selectedProfileFastestLaps}</strong><span>melhores voltas da sessão</span></div>
+                      <div className="profile-performance-highlight"><strong>{selectedProfileQualifyingRows.length}</strong><span>resultados de classificação importados</span></div>
+                      <p>As estatísticas de desempenho são calculadas a partir dos relatórios LapTime publicados pela organização. Pontos e vitórias oficiais seguem os registros do campeonato.</p>
+                    </section>
+                  </div>
+
+                  <section className="panel profile-history-panel">
+                    <div className="panel-header"><div><div className="section-kicker">HISTÓRICO DE SESSÕES</div><h3>RESULTADOS <span>DO PILOTO</span></h3></div><span className="profile-history-count">{selectedProfileRows.length} REGISTRO(S)</span></div>
+                    {raceAnalyticsLoading && selectedProfileRows.length === 0 ? (
+                      <div className="profile-empty-state"><Activity size={20} /> CARREGANDO HISTÓRICO...</div>
+                    ) : selectedProfileRows.length > 0 ? (
+                      <div className="table-wrap profile-history-table-wrap">
+                        <table className="profile-history-table">
+                          <thead><tr><th>ETAPA</th><th>SESSÃO</th><th>POS.</th><th>VOLTAS</th><th>MELHOR VOLTA</th><th>VEL. MÉDIA</th><th>DETALHES</th></tr></thead>
+                          <tbody>
+                            {selectedProfileRows.map(({ result, session, round }) => (
+                              <tr key={result.id}>
+                                <td>{round ? 'E' + String(round.round_number).padStart(2, '0') : '—'}</td>
+                                <td><span className="profile-session-kind">{getSessionKindLabel(session.session_kind)}</span><small>{session.session_name}</small></td>
+                                <td><span className={result.is_classified && result.position === 1 ? 'race-center-position first' : 'race-center-position'}>{result.is_classified ? result.position : 'NC'}</span></td>
+                                <td>{result.laps_completed}</td>
+                                <td className="race-center-lap-time">{formatLapTime(result.best_lap_ms)}</td>
+                                <td>{result.average_speed_kmh === null ? '—' : Number(result.average_speed_kmh).toFixed(1).replace('.', ',') + ' km/h'}</td>
+                                <td>{round ? <button type="button" className="profile-history-open" onClick={() => openRaceCenterRound(round.id)}>VER ETAPA <ArrowUpRight size={12} /></button> : '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="profile-empty-state">
+                        <FileText size={24} />
+                        <strong>NENHUM RESULTADO PUBLICADO</strong>
+                        <span>Quando os relatórios LapTime forem importados, o histórico deste piloto aparecerá aqui.</span>
+                      </div>
+                    )}
+                  </section>
+
+                  {selectedProfileGalleryItems.length > 0 && (
+                    <section className="profile-gallery-section">
+                      <div className="race-center-section-heading"><div><div className="section-kicker">MOMENTOS REGISTRADOS</div><h3>GALERIA DO <span>PILOTO</span></h3></div><button type="button" className="race-center-map-btn" onClick={() => navigate('gallery')}>ABRIR GALERIA <ArrowUpRight size={13} /></button></div>
+                      <div className="profile-gallery-grid">
+                        {selectedProfileGalleryItems.slice(0, 6).map(item => {
+                          const publicUrl = supabase.storage.from('race-gallery').getPublicUrl(item.storage_path).data.publicUrl
+                          return <article className="panel profile-gallery-item" key={item.id}>
+                            <div className="profile-gallery-media">
+                              {item.media_type === 'video' ? <video src={publicUrl} controls playsInline preload="metadata" /> : <img src={publicUrl} alt={item.caption || 'Foto publicada pelo piloto'} loading="lazy" />}
+                            </div>
+                            {item.caption && <p>{item.caption}</p>}
+                          </article>
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : selectedProfileTeam ? (
+                <>
+                  <section className="panel profile-team-hero" style={{ '--profile-accent': selectedProfileTeam.color } as React.CSSProperties}>
+                    <div className="profile-team-logo" style={{ background: ['WILLIAMS', 'CADILLAC'].includes(selectedProfileTeam.name.toUpperCase()) ? '#fff' : selectedProfileTeam.color }}>
+                      {selectedProfileTeam.image_url
+                        ? <img src={selectedProfileTeam.image_url} alt={'Logotipo da ' + selectedProfileTeam.name} />
+                        : <Flag size={42} />}
+                    </div>
+                    <div className="profile-team-copy">
+                      <div className="section-kicker">ESCUDERIA · TEMPORADA 2027</div>
+                      <h1>{selectedProfileTeam.name}</h1>
+                      <p>Ficha oficial da escuderia na Fórmula CLT 2027. Acompanhe seus pilotos, pontuação e desempenho nas etapas.</p>
+                      <div className="profile-team-tags">
+                        <span>POSIÇÃO {selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</span>
+                        <span>{selectedProfileMembers.length} PILOTO(S)</span>
+                      </div>
+                    </div>
+                    <div className="profile-team-points"><span>PONTOS OFICIAIS</span><strong>{selectedProfileOfficialPoints}</strong><small>TOTAL DOS PILOTOS VINCULADOS</small></div>
+                  </section>
+
+                  <section className="profile-stat-grid">
+                    <article className="stat-card"><div className="stat-top"><span>POSIÇÃO ENTRE EQUIPES</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">Ranking por pontos oficiais somados</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>PONTOS OFICIAIS</span><Gauge size={16} /></div><div className="stat-value">{selectedProfileOfficialPoints}</div><div className="stat-foot">Soma dos pilotos vinculados</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>VITÓRIAS OFICIAIS</span><Flag size={16} /></div><div className="stat-value">{selectedProfileOfficialWins}</div><div className="stat-foot">Soma dos registros da organização</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>PÓDIOS LAPTIME</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePodiums}</div><div className="stat-foot">Top 3 em sessões de corrida importadas</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>POLES LAPTIME</span><Activity size={16} /></div><div className="stat-value">{selectedProfilePoles}</div><div className="stat-foot">1º lugar em classificações importadas</div></article>
+                    <article className="stat-card"><div className="stat-top"><span>VOLTAS EM CORRIDA</span><Zap size={16} /></div><div className="stat-value">{selectedProfileTotalLaps}</div><div className="stat-foot">Somatório dos pilotos da escuderia</div></article>
+                  </section>
+
+                  <section className="panel profile-team-lineup-panel">
+                    <div className="panel-header"><div><div className="section-kicker">PILOTOS VINCULADOS</div><h3>FORMAÇÃO <span>DA ESCUDERIA</span></h3></div><Users size={19} /></div>
+                    {selectedProfileMembers.length > 0 ? (
+                      <div className="profile-lineup-grid">
+                        {selectedProfileMembers.map(driver => (
+                          <button type="button" className="profile-lineup-card" key={driver.id} onClick={() => openDriverProfile(driver.id)}>
+                            <span className="profile-lineup-photo" style={{ background: selectedProfileTeam.color }}>
+                              {driver.photo_url ? <img src={driver.photo_url} alt="" loading="lazy" /> : <UserRound size={22} />}
+                            </span>
+                            <span className="profile-lineup-copy"><strong>{driver.nickname || driver.full_name}</strong><small>KART #{driver.kart_number}</small></span>
+                            <ArrowUpRight size={14} />
+                          </button>
+                        ))}
+                      </div>
+                    ) : <div className="profile-empty-state">Nenhum piloto está vinculado a esta escuderia.</div>}
+                  </section>
+
+                  <section className="panel profile-history-panel">
+                    <div className="panel-header"><div><div className="section-kicker">HISTÓRICO DE SESSÕES</div><h3>DESEMPENHO <span>DA ESCUDERIA</span></h3></div><span className="profile-history-count">{selectedProfileRows.length} REGISTRO(S)</span></div>
+                    {selectedProfileRows.length > 0 ? (
+                      <div className="table-wrap profile-history-table-wrap">
+                        <table className="profile-history-table">
+                          <thead><tr><th>ETAPA</th><th>SESSÃO</th><th>PILOTO</th><th>POS.</th><th>VOLTAS</th><th>MELHOR VOLTA</th></tr></thead>
+                          <tbody>
+                            {selectedProfileRows.map(({ result, session, round }) => {
+                              const driver = drivers.find(item => item.id === result.driver_id)
+                              return <tr key={result.id}>
+                                <td>{round ? 'E' + String(round.round_number).padStart(2, '0') : '—'}</td>
+                                <td><span className="profile-session-kind">{getSessionKindLabel(session.session_kind)}</span><small>{session.session_name}</small></td>
+                                <td><button type="button" className="profile-inline-link" onClick={() => driver && openDriverProfile(driver.id)}>{driver?.full_name || result.reported_driver_name}</button></td>
+                                <td><span className={result.is_classified && result.position === 1 ? 'race-center-position first' : 'race-center-position'}>{result.is_classified ? result.position : 'NC'}</span></td>
+                                <td>{result.laps_completed}</td>
+                                <td className="race-center-lap-time">{formatLapTime(result.best_lap_ms)}</td>
+                              </tr>
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="profile-empty-state"><FileText size={23} /><strong>NENHUM RESULTADO PUBLICADO</strong><span>Os resultados dos pilotos vinculados aparecerão aqui assim que a organização importar os relatórios.</span></div>
+                    )}
+                  </section>
+
+                  {selectedProfileGalleryItems.length > 0 && (
+                    <section className="profile-gallery-section">
+                      <div className="race-center-section-heading"><div><div className="section-kicker">MOMENTOS REGISTRADOS</div><h3>GALERIA DA <span>ESCUDERIA</span></h3></div><button type="button" className="race-center-map-btn" onClick={() => navigate('gallery')}>ABRIR GALERIA <ArrowUpRight size={13} /></button></div>
+                      <div className="profile-gallery-grid">
+                        {selectedProfileGalleryItems.slice(0, 6).map(item => {
+                          const publicUrl = supabase.storage.from('race-gallery').getPublicUrl(item.storage_path).data.publicUrl
+                          return <article className="panel profile-gallery-item" key={item.id}>
+                            <div className="profile-gallery-media">
+                              {item.media_type === 'video' ? <video src={publicUrl} controls playsInline preload="metadata" /> : <img src={publicUrl} alt={item.caption || 'Foto publicada pela escuderia'} loading="lazy" />}
+                            </div>
+                            {item.caption && <p>{item.caption}</p>}
+                          </article>
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : (
+                <section className="panel profile-empty-state">
+                  <UserRound size={26} />
+                  <strong>PERFIL NÃO ENCONTRADO</strong>
+                  <span>O cadastro pode ter sido removido ou está indisponível.</span>
+                  <button type="button" className="profile-back-btn" onClick={closeProfile}>VOLTAR PARA PILOTOS & EQUIPES</button>
+                </section>
+              )}
+            </>
+          )}
+
           {activePage === 'standings' && (
             <>
               <PageHeading kicker="DISPUTA PELO TÍTULO" title="CLASSIFICAÇÃO" description="Acompanhe a pontuação dos pilotos na temporada 2027." />
               <section className="panel full-panel">
                 <div className="panel-header"><div><div className="section-kicker">RANKING OFICIAL</div><h3>PILOTOS <span>2027</span></h3></div><div className="round-badge">{drivers.length} PILOTOS</div></div>
-                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
+                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><button type="button" className="profile-table-link" onClick={() => openDriverProfile(driver.id)}><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></button></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
                 <div className="panel-note"><Activity size={14} /> Os critérios oficiais de pontuação serão aplicados após a confirmação do regulamento.</div>
               </section>
             </>
@@ -2272,6 +2580,9 @@ function App() {
                             busy={fanVotingKey?.startsWith(driver.id + ':') || false}
                             onToggle={toggleFanVote}
                           />
+                          <button type="button" className="profile-open-btn" onClick={() => openDriverProfile(driver.id)}>
+                            VER PERFIL COMPLETO <ArrowUpRight size={14} />
+                          </button>
                           {isAdmin && (
                             <label className="driver-image-upload">
                               <input
@@ -2320,14 +2631,17 @@ function App() {
                             <strong>{team.name}</strong>
                           </div>
                           <span>{teamDrivers.length} piloto(s) inscrito(s)</span>
+                          <button type="button" className="profile-open-btn profile-open-btn-team" onClick={() => openTeamProfile(team.id)}>
+                            VER PERFIL DA ESCUDERIA <ArrowUpRight size={14} />
+                          </button>
 
                           <div className="team-roster-list">
                             {teamDrivers.length > 0 ? teamDrivers.map(driver => (
                               <div className="team-roster-row" key={driver.id}>
-                                <div className="team-roster-identity">
+                                <button type="button" className="team-roster-identity team-roster-profile" onClick={() => openDriverProfile(driver.id)}>
                                   <b>{driver.full_name}</b>
-                                  <small>Kart #{driver.kart_number}</small>
-                                </div>
+                                  <small>Kart #{driver.kart_number} · VER PERFIL</small>
+                                </button>
                                 {isAdmin && (
                                   <button
                                     type="button"
