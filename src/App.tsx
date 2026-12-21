@@ -737,6 +737,15 @@ function App() {
     ? selectedProfileAverageSpeedValues.reduce((total, value) => total + value, 0) / selectedProfileAverageSpeedValues.length
     : null
   const selectedProfileGalleryItems = galleryItems.filter(item => selectedProfileDriverIds.has(item.driver_id))
+  const publicNewsPosts = newsPosts.filter(post => post.is_published)
+  const featuredNewsPost = publicNewsPosts.find(post => post.is_featured) || publicNewsPosts[0] || null
+  const latestNewsPosts = publicNewsPosts.filter(post => post.id !== featuredNewsPost?.id).slice(0, 3)
+  const selectedPublicNewsPost = publicNewsPosts.find(post => post.id === selectedNewsPostId) || null
+  const newsroomDraftCount = newsPosts.filter(post => !post.is_published).length
+  const latestOfficialSession = raceChartSessions[raceChartSessions.length - 1] || null
+  const latestOfficialRound = latestOfficialSession ? rounds.find(round => round.id === latestOfficialSession.round_id) || null : null
+  const latestOfficialResultCount = latestOfficialSession ? raceResults.filter(result => result.session_id === latestOfficialSession.id).length : 0
+  const homeUpcomingRounds = rounds.filter(round => round.status === 'upcoming').slice(0, 3)
   const visibleFanComments = useMemo(
     () => commentFilterDriverId === 'all'
       ? fanComments
