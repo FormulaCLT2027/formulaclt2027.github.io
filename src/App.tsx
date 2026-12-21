@@ -977,6 +977,90 @@ function App() {
     }
   }
 
+  function openNewsEditor(post?: NewsPost) {
+    setEditingNewsId(post?.id || null)
+    setNewsTitle(post?.title || '')
+    setNewsCategory(post?.category || 'Comunicado')
+    setNewsExcerpt(post?.excerpt || '')
+    setNewsBody(post?.body || '')
+    setNewsCoverImageUrl(post?.cover_image_url || '')
+    setNewsPublishNow(post?.is_published ?? true)
+    setNewsFeatured(post?.is_featured || false)
+    setNewsEditorOpen(true)
+  }
+
+  function closeNewsEditor() {
+    setNewsEditorOpen(false)
+    setEditingNewsId(null)
+    setNewsTitle('')
+    setNewsCategory('Comunicado')
+    setNewsExcerpt('')
+    setNewsBody('')
+    setNewsCoverImageUrl('')
+    setNewsPublishNow(true)
+    setNewsFeatured(false)
+  }
+
+  async function saveNewsPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !isAdmin) return
+    const title = newsTitle.trim()
+    const excerpt = newsExcerpt.trim()
+    const body = newsBody.trim()
+    const coverUrl = newsCoverImageUrl.trim()
+    if (coverUrl && !/^https:\/\//i.test(coverUrl)) {
+      notify('A imagem de capa precisa usar um endereço HTTPS.')
+      return
+    }
+
+    const existingPost = newsPosts.find(post => post.id === editingNewsId)
+    const now = new Date().toISOString()
+    const payload = {
+      title,
+      category: newsCategory,
+      excerpt,
+      body,
+      cover_image_url: coverUrl || null,
+      is_published: newsPublishNow,
+      is_featured: newsPublishNow && newsFeatured,
+      published_at: newsPublishNow ? existingPost?.published_at || now : null,
+      created_by: existingPost?.created_by || user?.id || null,
+      updated_at: now,
+    }
+
+    setNewsSaving(true)
+    let saveError: string | null = null
+    if (editingNewsId) {
+      const { error } = await supabase.from('news_posts').update(payload).eq('id', editingNewsId)
+      saveError = error?.message || null
+    } else {
+      const { error } = await supabase.from('news_posts').insert(payload)
+      saveError = error?.message || null
+    }
+
+    if (saveError) {
+      notify('Não foi possível salvar a publicação: ' + saveError)
+    } else {
+      await loadNews()
+      setSelectedNewsPostId(null)
+      closeNewsEditor()
+      notify(newsPublishNow ? 'Publicação salva no portal.' : 'Rascunho salvo na administração.')
+    }
+    setNewsSaving(false)
+  }
+
+  async function deleteNewsPost(postId: string) {
+    if (!supabase || !isAdmin || !window.confirm('Excluir esta publicação permanentemente?')) return
+    const { error } = await supabase.from('news_posts').delete().eq('id', postId)
+    if (error) {
+      notify('Não foi possível excluir a publicação: ' + error.message)
+    } else {
+      if (selectedNewsPostId === postId) setSelectedNewsPostId(null)
+      await loadNews()
+      notify('Publicação excluída.')
+    }
+  }
+
   async function updateDriverStat(id: string, field: 'points' | 'wins', rawValue: string) {
     if (!supabase) return
     const value = Number(rawValue)
