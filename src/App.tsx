@@ -649,9 +649,6 @@ function App() {
   const selectedProfileOfficialWins = selectedProfileDriver
     ? selectedProfileDriver.wins
     : selectedProfileMembers.reduce((total, driver) => total + driver.wins, 0)
-  const selectedProfileTeamPoints = selectedProfileTeam
-    ? selectedProfileMembers.reduce((total, driver) => total + driver.points, 0)
-    : 0
   const anyOfficialScorePublished = drivers.some(driver => driver.points > 0 || driver.wins > 0)
   const selectedProfilePosition = selectedProfileDriver
     ? anyOfficialScorePublished ? sortedDrivers.findIndex(driver => driver.id === selectedProfileDriver.id) + 1 : 0
