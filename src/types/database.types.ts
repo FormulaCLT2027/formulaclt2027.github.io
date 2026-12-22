@@ -156,6 +156,48 @@ export type Database = {
           },
         ]
       }
+      season_setup: {
+        Row: {
+          calendar_confirmed: boolean
+          created_at: string
+          kart_numbers_confirmed: boolean
+          meeting_notes: string
+          regulations: string
+          scoring_system: string
+          season_year: number
+          teams_duos_confirmed: boolean
+          tiebreakers: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          calendar_confirmed?: boolean
+          created_at?: string
+          kart_numbers_confirmed?: boolean
+          meeting_notes?: string
+          regulations?: string
+          scoring_system?: string
+          season_year: number
+          teams_duos_confirmed?: boolean
+          tiebreakers?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          calendar_confirmed?: boolean
+          created_at?: string
+          kart_numbers_confirmed?: boolean
+          meeting_notes?: string
+          regulations?: string
+          scoring_system?: string
+          season_year?: number
+          teams_duos_confirmed?: boolean
+          tiebreakers?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       news_posts: {
         Row: {
           body: string

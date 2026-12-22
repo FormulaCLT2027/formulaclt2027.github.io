@@ -3066,3 +3066,131 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .newsroom-editor-actions { flex-direction: column-reverse; }
   .newsroom-save-btn, .newsroom-cancel-btn { width: 100%; }
 }
+
+
+/* Season opening control center */
+.pwa-install-banner {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 17px 0 22px;
+  padding: 15px 17px;
+  border-color: #39414d;
+  background: linear-gradient(105deg, #191d25 0%, #171a20 70%, #20252d 100%);
+}
+.pwa-install-icon {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #4b5360;
+  border-radius: 10px;
+  background: #e32636;
+}
+.pwa-install-icon img { width: 100%; height: 100%; object-fit: contain; }
+.pwa-install-copy { min-width: 0; }
+.pwa-install-copy h3 { margin: 5px 0 5px; color: #f0f2f5; font: 900 22px/1 'Barlow Condensed',sans-serif; }
+.pwa-install-copy h3 span { color: #e54a58; }
+.pwa-install-copy p { max-width: 720px; margin: 0 0 4px; color: #bac3cf; font-size: 9px; line-height: 1.55; }
+.pwa-install-copy small { color: #778494; font-size: 7px; line-height: 1.5; }
+.pwa-install-button {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid #d84352;
+  border-radius: 3px;
+  color: #fff;
+  background: #b8293a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+  white-space: nowrap;
+}
+.pwa-install-button:hover { background: #d33244; }
+.pwa-install-button:disabled { border-color: #395c4c; color: #9bd1b5; background: #183329; cursor: default; }
+
+/* Season 2027 setup */
+.season-setup-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 280px);
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 15px;
+  padding: 18px 20px;
+}
+.season-setup-progress-copy h2 { margin: 6px 0 7px; color: #f0f2f5; font: 900 27px/1 'Barlow Condensed',sans-serif; }
+.season-setup-progress-copy h2 span { color: #e64b59; }
+.season-setup-progress-copy p { margin: 0; color: #9ba7b5; font-size: 9px; line-height: 1.6; }
+.season-setup-progress-meter { display: grid; gap: 7px; }
+.season-setup-progress-meter strong { color: #f1d28c; font: 900 29px/1 'Barlow Condensed',sans-serif; text-align: right; }
+.season-setup-progress-meter small { color: #7f8b99; font-size: 7px; font-weight: 900; letter-spacing: 1px; text-align: right; }
+.season-setup-progress-track { height: 7px; overflow: hidden; border-radius: 6px; background: #2a3039; }
+.season-setup-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#b62b3b,#e7be78); transition: width .2s ease; }
+.season-setup-loading { display: flex; align-items: center; gap: 9px; margin-bottom: 13px; padding: 12px 15px; color: #aeb9c7; font-size: 8px; font-weight: 900; letter-spacing: .7px; }
+.season-setup-form { display: grid; gap: 14px; }
+.season-setup-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 14px; }
+.season-setup-block { min-width: 0; padding: 17px; }
+.season-setup-block > .panel-header { margin-bottom: 10px; }
+.season-setup-block > .panel-header > svg { color: #d7b875; }
+.season-setup-description { margin: 0 0 12px; color: #929eae; font-size: 8px; line-height: 1.65; }
+.season-setup-roster { display: grid; max-height: 365px; overflow: auto; }
+.season-setup-roster-row { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 0; border-bottom: 1px solid #2e3743; }
+.season-setup-team-mark { width: 34px; height: 34px; display: grid; flex: 0 0 34px; place-items: center; overflow: hidden; border: 2px solid #596270; border-radius: 5px; background: #121821; color: #aeb9c7; }
+.season-setup-team-mark img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+.season-setup-roster-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.season-setup-roster-copy strong { color: #e7ebf1; font: 800 14px/1.1 'Barlow Condensed',sans-serif; }
+.season-setup-roster-copy small { overflow-wrap: anywhere; color: #8492a2; font-size: 7px; line-height: 1.45; }
+.season-setup-roster-row > b { flex: 0 0 auto; color: #d8bb7c; font: 900 12px 'Barlow Condensed',sans-serif; }
+.season-setup-inline-note { margin: 10px 0; color: #8995a5; font-size: 8px; }
+.season-setup-empty { padding: 14px 0; color: #7e8998; font-size: 8px; }
+.season-setup-kart-list { display: grid; max-height: 365px; overflow: auto; }
+.season-setup-kart-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2e3743; color: #cbd3dd; font-size: 8px; }
+.season-setup-kart-row strong { min-width: 43px; color: #f0d18a; font: 900 16px/1 'Barlow Condensed',sans-serif; text-align: right; }
+.season-setup-warning { margin-top: 9px; padding: 9px 10px; border: 1px solid #75523c; border-radius: 3px; color: #f0bf8d; background: #2c211b; font-size: 8px; line-height: 1.5; }
+.season-setup-check { display: flex; align-items: center; gap: 8px; margin-top: 13px; color: #d4dce6; font-size: 8px; font-weight: 900; letter-spacing: .45px; }
+.season-setup-check input { accent-color: #d83b4d; width: 15px; height: 15px; }
+.season-setup-check input:disabled { opacity: .7; }
+.season-setup-link { display: inline-flex; align-items: center; gap: 7px; width: max-content; margin-top: 12px; padding: 0; border: 0; color: #e4c37e; background: transparent; font-size: 7px; font-weight: 900; letter-spacing: .75px; }
+.season-setup-link:hover { color: #fff; }
+.season-setup-rules { padding: 18px; }
+.season-setup-fields { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; }
+.season-setup-field { display: grid; gap: 6px; color: #a9b4c2; font-size: 7px; font-weight: 900; letter-spacing: .8px; }
+.season-setup-field textarea { width: 100%; min-height: 100px; resize: vertical; padding: 10px 11px; border: 1px solid #3d4857; border-radius: 4px; outline: none; color: #e7edf4; background: #101722; font: 9px/1.6 Inter,sans-serif; letter-spacing: 0; }
+.season-setup-field textarea:focus { border-color: #d9b76e; }
+.season-setup-field textarea:disabled { opacity: .85; cursor: default; }
+.season-setup-field textarea::placeholder { color: #667385; }
+.season-setup-calendar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 17px 19px; }
+.season-setup-calendar-copy h3 { margin: 5px 0; color: #f0f2f5; font: 900 22px/1 'Barlow Condensed',sans-serif; }
+.season-setup-calendar-copy h3 span { color: #e64b59; }
+.season-setup-calendar-copy p { margin: 0; color: #929eae; font-size: 8px; }
+.season-setup-calendar-actions { display: grid; justify-items: end; gap: 2px; }
+.season-setup-calendar-actions .season-setup-check { margin-top: 0; }
+.season-setup-save-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.season-setup-save-row > div { display: flex; align-items: center; gap: 7px; color: #8e9aaa; font-size: 8px; line-height: 1.5; }
+.season-setup-save-row > div svg { flex: 0 0 auto; color: #d9bc7b; }
+.season-setup-save-row .primary-btn { min-width: 210px; }
+.season-setup-updated { margin: -6px 0 0; color: #788596; font-size: 7px; letter-spacing: .7px; text-align: right; }
+@media (max-width: 900px) {
+  .season-setup-grid { grid-template-columns: 1fr 1fr; }
+  .pwa-install-banner { grid-template-columns: 48px minmax(0,1fr); }
+  .pwa-install-button { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 650px) {
+  .pwa-install-banner { grid-template-columns: 42px minmax(0,1fr); gap: 11px; padding: 13px; }
+  .pwa-install-icon { width: 42px; height: 42px; }
+  .pwa-install-copy h3 { font-size: 19px; }
+  .pwa-install-button { grid-column: 1/-1; width: 100%; }
+  .season-setup-progress { grid-template-columns: 1fr; gap: 12px; }
+  .season-setup-progress-meter strong, .season-setup-progress-meter small { text-align: left; }
+  .season-setup-grid, .season-setup-fields { grid-template-columns: 1fr; }
+  .season-setup-calendar { align-items: start; flex-direction: column; }
+  .season-setup-calendar-actions { width: 100%; justify-items: start; }
+  .season-setup-save-row { align-items: stretch; flex-direction: column; }
+  .season-setup-save-row .primary-btn { width: 100%; }
+  .season-setup-updated { text-align: left; }
+}

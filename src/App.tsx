@@ -3,7 +3,8 @@ import {
   Activity, ArrowUpRight, CalendarDays, Check, ChevronDown, Flag,
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
-  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud, Newspaper, Megaphone, Pencil, Clock3
+  MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud, Newspaper, Megaphone, Pencil, Clock3,
+  ClipboardCheck, Download, Smartphone
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { parseLapTimePdf, sha256File, type ParsedLapTimeRow } from './lib/laptimePdf'
@@ -157,7 +158,7 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'profile' | 'calendar' | 'fans' | 'gallery' | 'pilot'
+type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'profile' | 'calendar' | 'fans' | 'gallery' | 'pilot' | 'season-setup'
 
 type SelectedProfile = { kind: 'driver' | 'team'; id: string }
 
@@ -188,6 +189,37 @@ type GalleryMedia = {
   content_type: string
   file_size_bytes: number
   created_at: string
+}
+
+type SeasonSetup = {
+  season_year: number
+  teams_duos_confirmed: boolean
+  kart_numbers_confirmed: boolean
+  calendar_confirmed: boolean
+  scoring_system: string
+  regulations: string
+  tiebreakers: string
+  meeting_notes: string
+  updated_at: string
+  updated_by: string | null
+}
+
+const DEFAULT_SEASON_SETUP: SeasonSetup = {
+  season_year: 2027,
+  teams_duos_confirmed: false,
+  kart_numbers_confirmed: false,
+  calendar_confirmed: false,
+  scoring_system: '',
+  regulations: '',
+  tiebreakers: '',
+  meeting_notes: '',
+  updated_at: '',
+  updated_by: null,
+}
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
 type NewsPost = {
@@ -300,6 +332,11 @@ function App() {
   const [newsFeatured, setNewsFeatured] = useState(false)
   const [newsSaving, setNewsSaving] = useState(false)
   const [selectedNewsPostId, setSelectedNewsPostId] = useState<string | null>(null)
+  const [seasonSetup, setSeasonSetup] = useState<SeasonSetup>(DEFAULT_SEASON_SETUP)
+  const [seasonSetupLoading, setSeasonSetupLoading] = useState(false)
+  const [seasonSetupSaving, setSeasonSetupSaving] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [appInstalled, setAppInstalled] = useState(false)
   const [circuitAnnotations, setCircuitAnnotations] = useState<CircuitAnnotation[]>([])
   const [circuitLoading, setCircuitLoading] = useState(false)
   const [circuitAnnotationPoint, setCircuitAnnotationPoint] = useState<CircuitPathPoint | null>(null)
@@ -396,6 +433,26 @@ function App() {
       setGalleryItems((data || []) as GalleryMedia[])
     }
     setGalleryLoading(false)
+  }, [])
+
+  const loadSeasonSetup = useCallback(async () => {
+    if (!supabase) {
+      setSeasonSetup(DEFAULT_SEASON_SETUP)
+      setSeasonSetupLoading(false)
+      return
+    }
+    setSeasonSetupLoading(true)
+    const { data, error } = await supabase
+      .from('season_setup')
+      .select('*')
+      .eq('season_year', 2027)
+      .maybeSingle()
+    if (error) {
+      setToast('Não foi possível carregar a configuração da temporada: ' + error.message)
+    } else {
+      setSeasonSetup(data ? { ...DEFAULT_SEASON_SETUP, ...data } as SeasonSetup : DEFAULT_SEASON_SETUP)
+    }
+    setSeasonSetupLoading(false)
   }, [])
 
   const loadNews = useCallback(async () => {
@@ -540,6 +597,11 @@ function App() {
   }, [activePage, loadGallery])
 
   useEffect(() => {
+    if (activePage !== 'season-setup') return
+    loadSeasonSetup()
+  }, [activePage, loadSeasonSetup])
+
+  useEffect(() => {
     if (activePage !== 'overview') return
     loadNews()
     const refreshId = window.setInterval(loadNews, 60000)
@@ -593,6 +655,37 @@ function App() {
     }, 30000)
     return () => window.clearInterval(refreshId)
   }, [activePage, fanVoterKey, loadFanStats, loadFanComments])
+
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches
+      || (navigator as Navigator & { standalone?: boolean }).standalone === true
+    setAppInstalled(standalone)
+
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    const onAppInstalled = () => {
+      setAppInstalled(true)
+      setInstallPrompt(null)
+      notify('Fórmula CLT instalado com sucesso!')
+    }
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+    window.addEventListener('appinstalled', onAppInstalled)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', {
+        scope: import.meta.env.BASE_URL,
+      }).catch(() => {
+        // The website remains fully usable when service workers are unavailable.
+      })
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', onAppInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     loadData()
@@ -701,6 +794,19 @@ function App() {
     ? selectedProfileDriver.wins
     : selectedProfileMembers.reduce((total, driver) => total + driver.wins, 0)
   const anyOfficialScorePublished = drivers.some(driver => driver.points > 0 || driver.wins > 0)
+  const setupCompletionCount = [
+    seasonSetup.teams_duos_confirmed,
+    seasonSetup.kart_numbers_confirmed,
+    seasonSetup.scoring_system.trim().length > 0,
+    seasonSetup.regulations.trim().length > 0,
+    seasonSetup.tiebreakers.trim().length > 0,
+    seasonSetup.calendar_confirmed,
+  ].filter(Boolean).length
+  const setupCompletionPercent = Math.round((setupCompletionCount / 6) * 100)
+  const driversWithoutTeam = drivers.filter(driver => !driver.team_id)
+  const duplicateKartNumbers = [...new Set(drivers.map(driver => driver.kart_number.trim()).filter(Boolean))]
+    .filter(number => drivers.filter(driver => driver.kart_number.trim() === number).length > 1)
+  const roundsWithDateCount = rounds.filter(round => Boolean(round.race_date)).length
   const selectedProfilePosition = selectedProfileDriver
     ? anyOfficialScorePublished ? sortedDrivers.findIndex(driver => driver.id === selectedProfileDriver.id) + 1 : 0
     : selectedProfileTeam
@@ -762,6 +868,49 @@ function App() {
   function notify(message: string) {
     setToast(message)
     window.setTimeout(() => setToast(''), 4500)
+  }
+
+  async function installApp() {
+    if (appInstalled) return
+    if (!installPrompt) {
+      notify('Para instalar: no Android/Chrome, abra o menu do navegador e escolha “Instalar app”. No iPhone, use Compartilhar > Adicionar à Tela de Início.')
+      return
+    }
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null)
+      notify('Solicitação de instalação enviada.')
+    }
+  }
+
+  async function saveSeasonSetup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !isAdmin) {
+      notify('Somente a administração pode salvar as decisões da temporada.')
+      return
+    }
+    setSeasonSetupSaving(true)
+    const payload = {
+      season_year: 2027,
+      teams_duos_confirmed: seasonSetup.teams_duos_confirmed,
+      kart_numbers_confirmed: seasonSetup.kart_numbers_confirmed,
+      calendar_confirmed: seasonSetup.calendar_confirmed,
+      scoring_system: seasonSetup.scoring_system.trim(),
+      regulations: seasonSetup.regulations.trim(),
+      tiebreakers: seasonSetup.tiebreakers.trim(),
+      meeting_notes: seasonSetup.meeting_notes.trim(),
+      updated_by: user?.id || null,
+      updated_at: new Date().toISOString(),
+    }
+    const { error } = await supabase.from('season_setup').upsert(payload, { onConflict: 'season_year' })
+    if (error) {
+      notify('Não foi possível salvar a configuração: ' + error.message)
+    } else {
+      setSeasonSetup(current => ({ ...current, ...payload }))
+      notify('Configuração da temporada 2027 salva.')
+    }
+    setSeasonSetupSaving(false)
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -1926,6 +2075,7 @@ function App() {
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
     { page: 'fans' as Page, label: 'Torcida', icon: Heart },
     { page: 'gallery' as Page, label: 'Galeria', icon: Images },
+    { page: 'season-setup' as Page, label: 'Temporada 2027', icon: ClipboardCheck },
   ]
 
   return (
@@ -1981,6 +2131,20 @@ function App() {
                 </div>
                 <div className="hero-visual"><div className="hero-number">27</div><div className="speed-line line-one" /><div className="speed-line line-two" /><div className="speed-line line-three" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-chip"><Zap size={14} fill="currentColor" /> FULL THROTTLE</div><div className="hero-caption">FORMULA CLT <span>•</span> 2027</div></div>
                 <div className="hero-stamp">F<br />CLT</div>
+              </section>
+
+              <section className="panel pwa-install-banner">
+                <div className="pwa-install-icon"><img src={import.meta.env.BASE_URL + 'pwa-icon.svg'} alt="" /></div>
+                <div className="pwa-install-copy">
+                  <div className="section-kicker">FÓRMULA CLT NO SEU DISPOSITIVO</div>
+                  <h3>LEVE O GRID <span>COM VOCÊ.</span></h3>
+                  <p>Instale o app para abrir o campeonato direto da tela inicial. Classificação, calendário e notícias continuam usando os mesmos dados do site.</p>
+                  <small>O acesso aos dados e às funções administrativas exige conexão com a internet.</small>
+                </div>
+                <button type="button" className="pwa-install-button" onClick={installApp} disabled={appInstalled}>
+                  {appInstalled ? <Check size={15} /> : <Download size={15} />}
+                  {appInstalled ? 'APP INSTALADO' : 'INSTALAR APP'}
+                </button>
               </section>
 
               <section className="section-heading"><div><div className="section-kicker">VISÃO GERAL · TEMPORADA 2027</div><h2>O CAMPEONATO EM NÚMEROS</h2></div><div className="updated"><span /> {demoMode ? 'AGUARDANDO CONEXÃO DO BANCO' : 'DADOS DO CAMPEONATO'}</div></section>
@@ -2407,6 +2571,192 @@ function App() {
                 </article>
               </section>
               <section className="panel calendar-panel"><div className="panel-header"><div><div className="section-kicker">ROAD TO THE TITLE</div><h3>CALENDÁRIO <span>2027</span></h3></div><button className="view-all" onClick={() => navigate('calendar')}>TODAS AS ETAPAS <ArrowUpRight size={15} /></button></div><div className="rounds-grid">{rounds.slice(0, 6).map(round => <div className={'round-card ' + (round.status === 'upcoming' && round.round_number === nextRound?.round_number ? 'round-next' : '')} key={round.id}><div className="round-top"><span>ETAPA {String(round.round_number).padStart(2, '0')}</span>{round.round_number === nextRound?.round_number && <span className="round-dot" />}</div><strong>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</strong><div className="round-bottom"><span>{round.venue || 'LOCAL A DEFINIR'}</span><span>{String(round.round_number).padStart(2, '0')} / 12</span></div></div>)}</div></section>
+            </>
+          )}
+
+          {activePage === 'season-setup' && (
+            <>
+              <PageHeading
+                kicker="SEASON CONTROL · 01 JAN 2027"
+                title="ABERTURA DA TEMPORADA"
+                description="Centralize as decisões da reunião de abertura: escuderias e duplas, números dos karts, pontuação, regulamento, desempates e calendário oficial."
+              />
+
+              <section className="panel season-setup-progress">
+                <div className="season-setup-progress-copy">
+                  <div className="section-kicker">CHECKLIST DE ABERTURA · TEMPORADA 2027</div>
+                  <h2>REUNIÃO DE <span>01.01.2027</span></h2>
+                  <p>{setupCompletionCount} de 6 decisões registradas. Os itens só contam como concluídos depois de salvos pela organização.</p>
+                </div>
+                <div className="season-setup-progress-meter">
+                  <strong>{setupCompletionPercent}%</strong>
+                  <div className="season-setup-progress-track"><span style={{ width: setupCompletionPercent + '%' }} /></div>
+                  <small>ANDAMENTO DA CONFIGURAÇÃO</small>
+                </div>
+              </section>
+
+              {seasonSetupLoading && <div className="panel season-setup-loading"><Activity size={17} /> CARREGANDO CONFIGURAÇÕES...</div>}
+
+              <form className="season-setup-form" onSubmit={saveSeasonSetup}>
+                <div className="season-setup-grid">
+                  <section className="panel season-setup-block">
+                    <div className="panel-header">
+                      <div><div className="section-kicker">GRID & ESCUDERIAS</div><h3>EQUIPES <span>& DUPLAS</span></h3></div>
+                      <Users size={18} />
+                    </div>
+                    <p className="season-setup-description">Esta lista usa os vínculos atuais do cadastro de pilotos e equipes. Faça as alterações na área de gestão e depois marque a conferência.</p>
+                    <div className="season-setup-roster">
+                      {teams.length > 0 ? teams.map(team => {
+                        const members = drivers.filter(driver => driver.team_id === team.id)
+                        const teamIcon = getTeamIconSrc(team)
+                        return (
+                          <div className="season-setup-roster-row" key={team.id}>
+                            <span className="season-setup-team-mark" style={{ borderColor: team.color }}>
+                              {team.image_url || teamIcon
+                                ? <img src={team.image_url || teamIcon} alt="" />
+                                : <Flag size={15} />}
+                            </span>
+                            <span className="season-setup-roster-copy">
+                              <strong>{team.name}</strong>
+                              <small>{members.length > 0 ? members.map(driver => driver.full_name + ' · #' + driver.kart_number).join(' / ') : 'Nenhum piloto vinculado'}</small>
+                            </span>
+                            <b>{members.length}/2</b>
+                          </div>
+                        )
+                      }) : <div className="season-setup-empty">Nenhuma escuderia cadastrada.</div>}
+                    </div>
+                    <div className="season-setup-inline-note">
+                      {driversWithoutTeam.length} piloto(s) sem escuderia vinculada.
+                    </div>
+                    <label className="season-setup-check">
+                      <input
+                        type="checkbox"
+                        checked={seasonSetup.teams_duos_confirmed}
+                        onChange={event => setSeasonSetup(current => ({ ...current, teams_duos_confirmed: event.target.checked }))}
+                        disabled={!isAdmin}
+                      />
+                      <span>ESCUDERIAS E DUPLAS CONFERIDAS</span>
+                    </label>
+                    <button type="button" className="season-setup-link" onClick={() => navigate('people')}>GERENCIAR PILOTOS E EQUIPES <ArrowUpRight size={14} /></button>
+                  </section>
+
+                  <section className="panel season-setup-block">
+                    <div className="panel-header">
+                      <div><div className="section-kicker">IDENTIFICAÇÃO DOS COMPETIDORES</div><h3>NÚMEROS <span>DOS KARTS</span></h3></div>
+                      <Flag size={18} />
+                    </div>
+                    <p className="season-setup-description">Confira os números cadastrados para cada piloto. A numeração é lida diretamente do cadastro oficial.</p>
+                    <div className="season-setup-kart-list">
+                      {drivers.length > 0 ? [...drivers].sort((a, b) => a.full_name.localeCompare(b.full_name)).map(driver => (
+                        <div className="season-setup-kart-row" key={driver.id}>
+                          <span>{driver.full_name}</span>
+                          <strong>#{driver.kart_number || '—'}</strong>
+                        </div>
+                      )) : <div className="season-setup-empty">Nenhum piloto cadastrado.</div>}
+                    </div>
+                    {duplicateKartNumbers.length > 0 && (
+                      <div className="season-setup-warning">Atenção: números repetidos no cadastro: {duplicateKartNumbers.map(number => '#' + number).join(', ')}.</div>
+                    )}
+                    <label className="season-setup-check">
+                      <input
+                        type="checkbox"
+                        checked={seasonSetup.kart_numbers_confirmed}
+                        onChange={event => setSeasonSetup(current => ({ ...current, kart_numbers_confirmed: event.target.checked }))}
+                        disabled={!isAdmin}
+                      />
+                      <span>NUMERAÇÃO DOS KARTS CONFERIDA</span>
+                    </label>
+                    <button type="button" className="season-setup-link" onClick={() => navigate('people')}>EDITAR CADASTROS DE PILOTOS <ArrowUpRight size={14} /></button>
+                  </section>
+                </div>
+
+                <section className="panel season-setup-block season-setup-rules">
+                  <div className="panel-header">
+                    <div><div className="section-kicker">DECISÕES DA ORGANIZAÇÃO</div><h3>PONTUAÇÃO <span>& REGULAMENTO</span></h3></div>
+                    <ClipboardCheck size={18} />
+                  </div>
+                  <div className="season-setup-fields">
+                    <label className="season-setup-field">
+                      SISTEMA DE PONTUAÇÃO
+                      <textarea
+                        value={seasonSetup.scoring_system}
+                        onChange={event => setSeasonSetup(current => ({ ...current, scoring_system: event.target.value }))}
+                        maxLength={3000}
+                        rows={4}
+                        placeholder="Registre aqui os pontos atribuídos por posição, bônus e demais regras de pontuação aprovadas na reunião."
+                        disabled={!isAdmin}
+                      />
+                    </label>
+                    <label className="season-setup-field">
+                      REGULAMENTO DA TEMPORADA
+                      <textarea
+                        value={seasonSetup.regulations}
+                        onChange={event => setSeasonSetup(current => ({ ...current, regulations: event.target.value }))}
+                        maxLength={12000}
+                        rows={7}
+                        placeholder="Registre as regras oficiais: formato das etapas, procedimentos de corrida, penalidades e demais decisões."
+                        disabled={!isAdmin}
+                      />
+                    </label>
+                    <label className="season-setup-field">
+                      CRITÉRIOS DE DESEMPATE
+                      <textarea
+                        value={seasonSetup.tiebreakers}
+                        onChange={event => setSeasonSetup(current => ({ ...current, tiebreakers: event.target.value }))}
+                        maxLength={3000}
+                        rows={4}
+                        placeholder="Defina a ordem dos critérios para desempates na classificação."
+                        disabled={!isAdmin}
+                      />
+                    </label>
+                    <label className="season-setup-field">
+                      OBSERVAÇÕES DA REUNIÃO
+                      <textarea
+                        value={seasonSetup.meeting_notes}
+                        onChange={event => setSeasonSetup(current => ({ ...current, meeting_notes: event.target.value }))}
+                        maxLength={6000}
+                        rows={4}
+                        placeholder="Anote decisões complementares, responsáveis e pendências."
+                        disabled={!isAdmin}
+                      />
+                    </label>
+                  </div>
+                </section>
+
+                <section className="panel season-setup-calendar">
+                  <div className="season-setup-calendar-copy">
+                    <div className="section-kicker">AGENDA OFICIAL</div>
+                    <h3>CALENDÁRIO <span>2027</span></h3>
+                    <p>{roundsWithDateCount} de {rounds.length} etapas com data preenchida. A agenda abaixo reflete o calendário cadastrado no sistema.</p>
+                  </div>
+                  <div className="season-setup-calendar-actions">
+                    <label className="season-setup-check">
+                      <input
+                        type="checkbox"
+                        checked={seasonSetup.calendar_confirmed}
+                        onChange={event => setSeasonSetup(current => ({ ...current, calendar_confirmed: event.target.checked }))}
+                        disabled={!isAdmin}
+                      />
+                      <span>CALENDÁRIO REVISADO E CONFIRMADO</span>
+                    </label>
+                    <button type="button" className="season-setup-link" onClick={() => navigate('calendar')}>ABRIR CALENDÁRIO <ArrowUpRight size={14} /></button>
+                  </div>
+                </section>
+
+                <div className="season-setup-save-row">
+                  <div>
+                    {isAdmin
+                      ? <><ShieldCheck size={15} /> As alterações ficam públicas após salvar.</>
+                      : <><Shield size={15} /> Consulta pública. Apenas a administração pode editar esta central.</>}
+                  </div>
+                  {isAdmin && (
+                    <button type="submit" className="primary-btn" disabled={seasonSetupSaving || seasonSetupLoading}>
+                      <Check size={15} /> {seasonSetupSaving ? 'SALVANDO...' : 'SALVAR CONFIGURAÇÃO'}
+                    </button>
+                  )}
+                </div>
+                {seasonSetup.updated_at && <p className="season-setup-updated">ÚLTIMA ATUALIZAÇÃO: {new Date(seasonSetup.updated_at).toLocaleString('pt-BR')}</p>}
+              </form>
             </>
           )}
 
