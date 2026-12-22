@@ -7,6 +7,9 @@ const APP_SHELL = [
   APP_BASE + 'index.html',
   APP_BASE + 'favicon.svg',
   APP_BASE + 'pwa-icon.svg',
+  APP_BASE + 'pwa-192.png',
+  APP_BASE + 'pwa-512.png',
+  APP_BASE + 'apple-touch-icon.png',
   APP_BASE + 'site.webmanifest',
 ];
 
