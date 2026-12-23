@@ -464,6 +464,7 @@ function App() {
   const [newsExcerpt, setNewsExcerpt] = useState('')
   const [newsBody, setNewsBody] = useState('')
   const [newsCoverImageUrl, setNewsCoverImageUrl] = useState('')
+  const [newsCoverFile, setNewsCoverFile] = useState<File | null>(null)
   const [newsPublishNow, setNewsPublishNow] = useState(true)
   const [newsFeatured, setNewsFeatured] = useState(false)
   const [newsSaving, setNewsSaving] = useState(false)
@@ -1276,6 +1277,7 @@ function App() {
     setNewsExcerpt(post?.excerpt || '')
     setNewsBody(post?.body || '')
     setNewsCoverImageUrl(post?.cover_image_url || '')
+    setNewsCoverFile(null)
     setNewsPublishNow(post?.is_published ?? true)
     setNewsFeatured(post?.is_featured || false)
     setNewsEditorOpen(true)
@@ -1289,6 +1291,7 @@ function App() {
     setNewsExcerpt('')
     setNewsBody('')
     setNewsCoverImageUrl('')
+    setNewsCoverFile(null)
     setNewsPublishNow(true)
     setNewsFeatured(false)
   }
@@ -1296,49 +1299,91 @@ function App() {
   async function saveNewsPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !isAdmin) return
+
     const title = newsTitle.trim()
     const excerpt = newsExcerpt.trim()
     const body = newsBody.trim()
-    const coverUrl = newsCoverImageUrl.trim()
-    if (coverUrl && !/^https:\/\//i.test(coverUrl)) {
-      notify('A imagem de capa precisa usar um endereço HTTPS.')
+    if (!title || !excerpt || !body) {
+      notify('Preencha o título, o resumo e o conteúdo da notícia.')
       return
+    }
+
+    if (newsCoverFile) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+      if (!allowedTypes.includes(newsCoverFile.type)) {
+        notify('Escolha uma imagem JPG, PNG ou WEBP.')
+        return
+      }
+      if (newsCoverFile.size > 5 * 1024 * 1024) {
+        notify('A imagem da notícia deve ter no máximo 5 MB.')
+        return
+      }
     }
 
     const existingPost = newsPosts.find(post => post.id === editingNewsId)
     const now = new Date().toISOString()
-    const payload = {
-      title,
-      category: newsCategory,
-      excerpt,
-      body,
-      cover_image_url: coverUrl || null,
-      is_published: newsPublishNow,
-      is_featured: newsPublishNow && newsFeatured,
-      published_at: newsPublishNow ? existingPost?.published_at || now : null,
-      created_by: existingPost?.created_by || user?.id || null,
-      updated_at: now,
-    }
-
     setNewsSaving(true)
-    let saveError: string | null = null
-    if (editingNewsId) {
-      const { error } = await supabase.from('news_posts').update(payload).eq('id', editingNewsId)
-      saveError = error?.message || null
-    } else {
-      const { error } = await supabase.from('news_posts').insert(payload)
-      saveError = error?.message || null
-    }
 
-    if (saveError) {
-      notify('Não foi possível salvar a publicação: ' + saveError)
-    } else {
-      await loadNews()
-      setSelectedNewsPostId(null)
-      closeNewsEditor()
-      notify(newsPublishNow ? 'Publicação salva no portal.' : 'Rascunho salvo na administração.')
+    try {
+      let coverUrl = newsCoverImageUrl.trim()
+      if (newsCoverFile) {
+        const extensionByType: Record<string, string> = {
+          'image/jpeg': 'jpg',
+          'image/png': 'png',
+          'image/webp': 'webp',
+        }
+        const filePath = (user?.id || 'admin') + '/' + crypto.randomUUID() + '.' + extensionByType[newsCoverFile.type]
+        const { error: uploadError } = await supabase.storage
+          .from('news-covers')
+          .upload(filePath, newsCoverFile, {
+            cacheControl: '3600',
+            contentType: newsCoverFile.type,
+            upsert: false,
+          })
+
+        if (uploadError) {
+          notify('Não foi possível enviar a imagem: ' + uploadError.message)
+          return
+        }
+
+        coverUrl = supabase.storage.from('news-covers').getPublicUrl(filePath).data.publicUrl
+      }
+
+      const payload = {
+        title,
+        category: newsCategory,
+        excerpt,
+        body,
+        cover_image_url: coverUrl || null,
+        is_published: newsPublishNow,
+        is_featured: newsPublishNow && newsFeatured,
+        published_at: newsPublishNow ? existingPost?.published_at || now : null,
+        created_by: existingPost?.created_by || user?.id || null,
+        updated_at: now,
+      }
+
+      let saveError: string | null = null
+      if (editingNewsId) {
+        const { error } = await supabase.from('news_posts').update(payload).eq('id', editingNewsId)
+        saveError = error?.message || null
+      } else {
+        const { error } = await supabase.from('news_posts').insert(payload)
+        saveError = error?.message || null
+      }
+
+      if (saveError) {
+        notify('Não foi possível salvar a publicação: ' + saveError)
+      } else {
+        await loadNews()
+        setSelectedNewsPostId(null)
+        closeNewsEditor()
+        notify(newsPublishNow ? 'Publicação salva no portal.' : 'Rascunho salvo na administração.')
+      }
+    } catch (error) {
+      notify(error instanceof Error ? 'Erro ao salvar notícia: ' + error.message : 'Ocorreu um erro ao salvar a notícia.')
+    } finally {
+      setNewsSaving(false)
     }
-    setNewsSaving(false)
   }
 
   async function deleteNewsPost(postId: string) {
@@ -2420,8 +2465,17 @@ function App() {
                         </select>
                       </label>
                       <label className="newsroom-field">
-                        IMAGEM DE CAPA · URL HTTPS
-                        <input type="url" value={newsCoverImageUrl} onChange={event => setNewsCoverImageUrl(event.target.value)} maxLength={2048} placeholder="https://..." />
+                        IMAGEM DA NOTÍCIA
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={event => setNewsCoverFile(event.target.files?.[0] || null)}
+                          disabled={newsSaving}
+                        />
+                        <small>{newsCoverFile ? 'Imagem selecionada: ' + newsCoverFile.name : newsCoverImageUrl ? 'A imagem atual será mantida. Escolha outra para substituir.' : 'Escolha uma foto do computador ou celular · JPG, PNG ou WEBP · até 5 MB.'}</small>
+                        {newsCoverImageUrl && !newsCoverFile && (
+                          <img src={newsCoverImageUrl} alt="Imagem de capa atual" style={{ display: 'block', width: '100%', maxHeight: 150, objectFit: 'cover', borderRadius: 10, marginTop: 8 }} />
+                        )}
                       </label>
                       <label className="newsroom-field newsroom-field-wide">
                         RESUMO
