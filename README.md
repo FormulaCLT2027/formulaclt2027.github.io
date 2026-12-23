@@ -47,7 +47,7 @@ Apenas usuários listados em `private.admin_users` podem inserir, alterar ou rem
 1. Em Settings → Pages, a origem deve estar como **GitHub Actions**.
 2. O workflow `.github/workflows/deploy.yml` compila e publica automaticamente a cada push na branch `main`.
 
-Endereço: https://bolelliph-star.github.io/Formula-CLT-2027/
+Endereço: https://formulaclt2027.github.io/
 
 ## Modelo de dados
 - `public.teams`: equipes, cor de identificação e URL da imagem da escuderia.
