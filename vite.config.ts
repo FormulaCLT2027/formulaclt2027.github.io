@@ -3,5 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/Formula-CLT-2027/',
+  // This is an organization/user site served from the domain root.
+  base: '/',
 })
