@@ -3291,3 +3291,67 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .hero-video-frame { width: 100%; }
   .hero-actions { flex-wrap: wrap; }
 }
+
+
+/* Kart number editing: administrator and verified pilot */
+.driver-kart-admin-editor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 9px 10px;
+  border: 1px solid #353941;
+  border-radius: 4px;
+  background: #14161b;
+}
+.driver-kart-admin-editor > label {
+  color: #9296a0;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.driver-kart-admin-editor > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.driver-kart-admin-editor > div > span {
+  color: #9296a0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+}
+.driver-kart-admin-editor input {
+  width: 48px;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 5px;
+  border: 1px solid #454953;
+  border-radius: 3px;
+  background: #0d0f13;
+  color: #fff;
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+}
+.driver-kart-admin-editor input:focus { outline: none; border-color: #e52d3b; }
+.driver-kart-admin-editor button {
+  min-height: 29px;
+  padding: 0 8px;
+  border: 1px solid #6b343c;
+  border-radius: 3px;
+  background: #302026;
+  color: #f1b1b6;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .65px;
+}
+.driver-kart-admin-editor button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 430px) {
+  .driver-kart-admin-editor { align-items: flex-start; flex-direction: column; }
+  .driver-kart-admin-editor > div { width: 100%; }
+  .driver-kart-admin-editor > div input { width: 58px; }
+  .driver-kart-admin-editor > div button { flex: 1; }
+}

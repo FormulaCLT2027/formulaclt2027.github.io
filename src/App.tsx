@@ -348,10 +348,12 @@ function App() {
   const [circuitAccessDriverId, setCircuitAccessDriverId] = useState('')
   const [circuitAccessCode, setCircuitAccessCode] = useState('')
   const [circuitAccessSaving, setCircuitAccessSaving] = useState(false)
+  const [pilotProfileKartNumber, setPilotProfileKartNumber] = useState('00')
   const [pilotProfileNickname, setPilotProfileNickname] = useState('')
   const [pilotProfileBio, setPilotProfileBio] = useState('')
   const [pilotProfileInstagram, setPilotProfileInstagram] = useState('')
   const [pilotProfileSaving, setPilotProfileSaving] = useState(false)
+  const [kartNumberSavingId, setKartNumberSavingId] = useState<string | null>(null)
   const [pilotPhotoUploading, setPilotPhotoUploading] = useState(false)
   const [raceSessions, setRaceSessions] = useState<RaceSession[]>([])
   const [raceResults, setRaceResults] = useState<RaceResult[]>([])
@@ -1223,6 +1225,32 @@ function App() {
     else { await loadData(); notify(field === 'points' ? 'Pontuação atualizada.' : 'Vitórias atualizadas.') }
   }
 
+  async function updateDriverKartNumber(driver: Driver, rawValue: string) {
+    if (!supabase || !isAdmin) return
+    const number = rawValue.trim()
+    if (!/^\\d{1,3}$/.test(number)) {
+      notify('Informe um número de kart com 1 a 3 dígitos.')
+      return
+    }
+
+    setKartNumberSavingId(driver.id)
+    const { error } = await supabase.rpc('update_driver_profile_with_kart', {
+      p_driver_id: driver.id,
+      p_access_code: null,
+      p_kart_number: number,
+      p_nickname: driver.nickname || '',
+      p_bio: driver.bio || '',
+      p_instagram_handle: driver.instagram_handle || '',
+    })
+    if (error) {
+      notify('Não foi possível alterar o kart de ' + driver.full_name + ': ' + error.message)
+    } else {
+      await loadData()
+      notify('Número do kart de ' + driver.full_name + ' atualizado para #' + number + '.')
+    }
+    setKartNumberSavingId(null)
+  }
+
   async function removeDriver(id: string) {
     if (!supabase || !window.confirm('Remover este piloto do cadastro?')) return
     const { error } = await supabase.from('drivers').update({ active: false }).eq('id', id)
@@ -1508,6 +1536,7 @@ function App() {
     } else {
       setCircuitPilotVerified(true)
       const driver = drivers.find(item => item.id === circuitDriverId)
+      setPilotProfileKartNumber(driver?.kart_number || '00')
       setPilotProfileNickname(driver?.nickname || '')
       setPilotProfileBio(driver?.bio || '')
       setPilotProfileInstagram(driver?.instagram_handle || '')
@@ -1523,6 +1552,7 @@ function App() {
     setCircuitAnnotationPoint(null)
     setCircuitDescription('')
     setCircuitSpeed('')
+    setPilotProfileKartNumber('00')
     setPilotProfileNickname('')
     setPilotProfileBio('')
     setPilotProfileInstagram('')
@@ -1867,10 +1897,15 @@ function App() {
       return
     }
 
+    const kartNumberValue = pilotProfileKartNumber.trim()
     const nickname = pilotProfileNickname.trim()
     const bio = pilotProfileBio.trim()
     const instagram = pilotProfileInstagram.trim().replace(/^@/, '')
 
+    if (!/^\\d{1,3}$/.test(kartNumberValue)) {
+      notify('O número do kart deve ter de 1 a 3 dígitos.')
+      return
+    }
     if (nickname && (nickname.length < 2 || nickname.length > 24)) {
       notify('O apelido deve ter de 2 a 24 caracteres.')
       return
@@ -1885,9 +1920,10 @@ function App() {
     }
 
     setPilotProfileSaving(true)
-    const { error } = await supabase.rpc('update_driver_public_profile', {
+    const { error } = await supabase.rpc('update_driver_profile_with_kart', {
       p_driver_id: circuitDriverId,
       p_access_code: circuitPilotCode,
+      p_kart_number: kartNumberValue,
       p_nickname: nickname,
       p_bio: bio,
       p_instagram_handle: instagram,
@@ -1897,7 +1933,7 @@ function App() {
       notify('Não foi possível salvar seu perfil: ' + error.message)
     } else {
       await loadData()
-      notify('Perfil atualizado e publicado no site!')
+      notify('Perfil e número do kart atualizados!')
     }
     setPilotProfileSaving(false)
   }
@@ -2060,6 +2096,7 @@ function App() {
     setCircuitPilotCode('')
     setCircuitPilotVerified(false)
     const driver = drivers.find(item => item.id === driverId)
+    setPilotProfileKartNumber(driver?.kart_number || '00')
     setPilotProfileNickname(driver?.nickname || '')
     setPilotProfileBio(driver?.bio || '')
     setPilotProfileInstagram(driver?.instagram_handle || '')
@@ -3271,6 +3308,36 @@ function App() {
                           <div className="driver-team-label"><span style={{ background: team?.color || '#697386' }} />{team?.name || 'SEM EQUIPE'}</div>
                           <h3>{driver.full_name}</h3>
                           {driver.nickname && <div className="driver-card-nickname">“{driver.nickname}”</div>}
+                          {isAdmin && (
+                            <form
+                              className="driver-kart-admin-editor"
+                              onSubmit={event => {
+                                event.preventDefault()
+                                const formData = new FormData(event.currentTarget)
+                                void updateDriverKartNumber(driver, String(formData.get('kartNumber') || ''))
+                              }}
+                            >
+                              <label htmlFor={'admin-kart-' + driver.id}>NÚMERO DO KART</label>
+                              <div>
+                                <span>#</span>
+                                <input
+                                  id={'admin-kart-' + driver.id}
+                                  name="kartNumber"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]{1,3}"
+                                  maxLength={3}
+                                  defaultValue={driver.kart_number}
+                                  aria-label={'Número do kart de ' + driver.full_name}
+                                  onChange={event => { event.currentTarget.value = event.currentTarget.value.replace(/\\D/g, '').slice(0, 3) }}
+                                  required
+                                />
+                                <button type="submit" disabled={kartNumberSavingId === driver.id}>
+                                  {kartNumberSavingId === driver.id ? 'SALVANDO...' : 'SALVAR'}
+                                </button>
+                              </div>
+                            </form>
+                          )}
                           {driver.bio && <p className="driver-card-bio">{driver.bio}</p>}
                           {driver.instagram_handle && <a className="driver-card-instagram" href={'https://www.instagram.com/' + driver.instagram_handle + '/'} target="_blank" rel="noreferrer"><Instagram size={12} /> @{driver.instagram_handle}</a>}
                           <div className="driver-card-stats">
@@ -3867,6 +3934,19 @@ function App() {
                       </div>
                     </div>
                     <form className="pilot-profile-form" onSubmit={savePilotPublicProfile}>
+                      <label>MEU NÚMERO DO KART
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]{1,3}"
+                          maxLength={3}
+                          value={pilotProfileKartNumber}
+                          onChange={event => setPilotProfileKartNumber(event.target.value.replace(/\\D/g, '').slice(0, 3))}
+                          placeholder="Ex.: 27"
+                          required
+                        />
+                        <small>De 0 a 999. O número 00 fica reservado como provisório; números já atribuídos não podem ser repetidos.</small>
+                      </label>
                       <label>APELIDO / NOME DE EXIBIÇÃO
                         <input value={pilotProfileNickname} onChange={event => setPilotProfileNickname(event.target.value)} minLength={2} maxLength={24} placeholder="Como quer ser conhecido no campeonato?" />
                         <small>Opcional · de 2 a 24 caracteres</small>
@@ -3880,7 +3960,7 @@ function App() {
                         <small>Informe somente o usuário, sem o link completo.</small>
                       </label>
                       <div className="pilot-profile-form-footer">
-                        <p>Seu nome oficial, número do kart, escuderia, pontos e vitórias continuam sob controle da organização. A foto também é atualizada pela administração.</p>
+                        <p>Você pode atualizar seu número do kart, apelido, biografia e Instagram. Nome oficial, escuderia, pontos e vitórias continuam sob controle da organização.</p>
                         <button type="submit" className="primary-btn" disabled={pilotProfileSaving}>
                           <Check size={15} /> {pilotProfileSaving ? 'SALVANDO PERFIL...' : 'SALVAR MEU PERFIL'}
                         </button>

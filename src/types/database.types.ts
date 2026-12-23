@@ -566,6 +566,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      update_driver_profile_with_kart: {
+        Args: {
+          p_access_code: string | null
+          p_bio: string
+          p_driver_id: string
+          p_instagram_handle: string
+          p_kart_number: string
+          p_nickname: string
+        }
+        Returns: boolean
+      }
       verify_circuit_pilot_access: {
         Args: { p_access_code: string; p_driver_id: string }
         Returns: boolean
