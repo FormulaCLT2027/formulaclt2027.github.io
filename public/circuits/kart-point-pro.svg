@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="660" viewBox="0 0 1280 660" role="img" aria-labelledby="title desc">
+<title id="title">Kart Point — mapa técnico do circuito</title>
+<desc id="desc">Traçado vetorial do Kart Point com contorno original preservado, setores coloridos e numeração visual indicativa das curvas.</desc>
+<defs>
+  <linearGradient id="roadSurface" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#343c47"/>
+    <stop offset=".52" stop-color="#222a34"/>
+    <stop offset="1" stop-color="#171e28"/>
+  </linearGradient>
+  <filter id="trackShadow" x="-15%" y="-18%" width="130%" height="136%">
+    <feGaussianBlur stdDeviation="6"/>
+  </filter>
+  <pattern id="microGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+    <path d="M28 0H0V28" fill="none" stroke="#cbd2da" stroke-width=".7" opacity=".25"/>
+  </pattern>
+  <pattern id="curbTicks" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <rect width="3" height="8" fill="#e33350"/>
+  </pattern>
+  <style>
+    .eyebrow{font:800 11px Inter,Arial,sans-serif;letter-spacing:2.2px;fill:#69727e}
+    .mainTitle{font:900 32px 'Arial Narrow',Arial,sans-serif;letter-spacing:1.3px;fill:#151b23}
+    .subtitle{font:600 10px Inter,Arial,sans-serif;letter-spacing:1px;fill:#7e8792}
+    .sectorText{font:900 8px Inter,Arial,sans-serif;letter-spacing:1.1px;fill:#fff}
+    .cornerNumber{font:900 8px Inter,Arial,sans-serif;fill:#18212c;text-anchor:middle;dominant-baseline:central}
+    .cornerCircle{fill:#fff;stroke:#4b5664;stroke-width:1.3}
+    .footerText{font:800 8px Inter,Arial,sans-serif;letter-spacing:1px;fill:#7b8591}
+  </style>
+</defs>
+
+<rect width="1280" height="660" fill="#fbfcfd"/>
+<rect width="1280" height="660" fill="url(#microGrid)" opacity=".22"/>
+<path d="M38 76H1242" stroke="#dce1e7" stroke-width="1"/>
+<text x="52" y="35" class="eyebrow">FÓRMULA CLT 2027  /  CIRCUIT GUIDE</text>
+<text x="52" y="69" class="mainTitle">KART POINT</text>
+<text x="285" y="66" class="subtitle">MAPA TÉCNICO DO TRAÇADO</text>
+<g transform="translate(1090 34)">
+  <rect width="138" height="27" rx="4" fill="#17212d"/>
+  <circle cx="13" cy="13.5" r="3.5" fill="#e33350"/>
+  <text x="24" y="17" font-family="Inter,Arial,sans-serif" font-size="8" font-weight="900" letter-spacing="1" fill="#fff">LAYOUT CLT · 01</text>
+</g>
+
+<g transform="translate(50 27) scale(2.08)">
+  <g transform="translate(30 30)">
+    <path d="M 7.0,146.0 L 7.0,180.0 L 19.0,211.0 L 26.0,222.0 L 43.0,238.0 L 66.0,249.0 L 352.0,249.0 L 360.0,245.0 L 371.0,234.0 L 374.0,227.0 L 375.0,190.0 L 373.0,185.0 L 360.0,170.0 L 350.0,164.0 L 328.0,161.0 L 313.0,162.0 L 302.0,156.0 L 288.0,139.0 L 283.0,129.0 L 282.0,119.0 L 299.0,90.0 L 312.0,77.0 L 336.0,62.0 L 382.0,58.0 L 431.0,59.0 L 449.0,69.0 L 462.0,85.0 L 468.0,99.0 L 470.0,123.0 L 466.0,139.0 L 457.0,153.0 L 436.0,167.0 L 422.0,182.0 L 413.0,205.0 L 413.0,226.0 L 418.0,236.0 L 434.0,249.0 L 479.0,249.0 L 511.0,235.0 L 527.0,219.0 L 537.0,197.0 L 537.0,44.0 L 527.0,19.0 L 513.0,5.0 L 504.0,0.0 L 165.0,0.0 L 155.0,5.0 L 134.0,27.0 L 126.0,49.0 L 127.0,72.0 L 131.0,82.0 L 145.0,96.0 L 189.0,117.0 L 198.0,127.0 L 198.0,143.0 L 194.0,150.0 L 183.0,158.0 L 108.0,179.0 L 90.0,171.0 L 85.0,164.0 L 84.0,155.0 L 122.0,59.0 L 123.0,32.0 L 120.0,25.0 L 109.0,14.0 L 97.0,8.0 L 85.0,6.0 L 69.0,11.0 L 58.0,22.0 L 20.0,109.0 Z M 502.0,147.0 L 503.0,181.0 L 495.0,201.0 L 476.0,213.0 L 452.0,217.0 L 451.0,206.0 L 455.0,198.0 L 472.0,187.0 L 491.0,168.0 Z M 58.0,117.0 L 59.0,120.0 L 54.0,130.0 L 53.0,127.0 Z M 456.0,30.0 L 482.0,30.0 L 495.0,37.0 L 503.0,59.0 L 502.0,87.0 L 487.0,57.0 Z M 42.0,156.0 L 52.0,131.0 L 49.0,146.0 L 49.0,171.0 L 54.0,184.0 L 69.0,200.0 L 93.0,212.0 L 119.0,214.0 L 198.0,191.0 L 211.0,184.0 L 227.0,167.0 L 234.0,151.0 L 236.0,121.0 L 231.0,106.0 L 217.0,91.0 L 163.0,64.0 L 164.0,48.0 L 169.0,40.0 L 181.0,32.0 L 194.0,30.0 L 313.0,30.0 L 316.0,32.0 L 300.0,40.0 L 266.0,73.0 L 248.0,100.0 L 244.0,124.0 L 249.0,143.0 L 258.0,162.0 L 279.0,183.0 L 301.0,196.0 L 334.0,198.0 L 339.0,203.0 L 339.0,213.0 L 337.0,216.0 L 81.0,216.0 L 64.0,209.0 L 50.0,192.0 L 42.0,171.0 Z" fill="#d9dee3" stroke="#fff" stroke-width="2.1" fill-rule="evenodd"/>
+    <path d="M 7.0,146.0 L 7.0,180.0 L 19.0,211.0 L 26.0,222.0 L 43.0,238.0 L 66.0,249.0 L 352.0,249.0 L 360.0,245.0 L 371.0,234.0 L 374.0,227.0 L 375.0,190.0 L 373.0,185.0 L 360.0,170.0 L 350.0,164.0 L 328.0,161.0 L 313.0,162.0 L 302.0,156.0 L 288.0,139.0 L 283.0,129.0 L 282.0,119.0 L 299.0,90.0 L 312.0,77.0 L 336.0,62.0 L 382.0,58.0 L 431.0,59.0 L 449.0,69.0 L 462.0,85.0 L 468.0,99.0 L 470.0,123.0 L 466.0,139.0 L 457.0,153.0 L 436.0,167.0 L 422.0,182.0 L 413.0,205.0 L 413.0,226.0 L 418.0,236.0 L 434.0,249.0 L 479.0,249.0 L 511.0,235.0 L 527.0,219.0 L 537.0,197.0 L 537.0,44.0 L 527.0,19.0 L 513.0,5.0 L 504.0,0.0 L 165.0,0.0 L 155.0,5.0 L 134.0,27.0 L 126.0,49.0 L 127.0,72.0 L 131.0,82.0 L 145.0,96.0 L 189.0,117.0 L 198.0,127.0 L 198.0,143.0 L 194.0,150.0 L 183.0,158.0 L 108.0,179.0 L 90.0,171.0 L 85.0,164.0 L 84.0,155.0 L 122.0,59.0 L 123.0,32.0 L 120.0,25.0 L 109.0,14.0 L 97.0,8.0 L 85.0,6.0 L 69.0,11.0 L 58.0,22.0 L 20.0,109.0 Z M 502.0,147.0 L 503.0,181.0 L 495.0,201.0 L 476.0,213.0 L 452.0,217.0 L 451.0,206.0 L 455.0,198.0 L 472.0,187.0 L 491.0,168.0 Z M 58.0,117.0 L 59.0,120.0 L 54.0,130.0 L 53.0,127.0 Z M 456.0,30.0 L 482.0,30.0 L 495.0,37.0 L 503.0,59.0 L 502.0,87.0 L 487.0,57.0 Z M 42.0,156.0 L 52.0,131.0 L 49.0,146.0 L 49.0,171.0 L 54.0,184.0 L 69.0,200.0 L 93.0,212.0 L 119.0,214.0 L 198.0,191.0 L 211.0,184.0 L 227.0,167.0 L 234.0,151.0 L 236.0,121.0 L 231.0,106.0 L 217.0,91.0 L 163.0,64.0 L 164.0,48.0 L 169.0,40.0 L 181.0,32.0 L 194.0,30.0 L 313.0,30.0 L 316.0,32.0 L 300.0,40.0 L 266.0,73.0 L 248.0,100.0 L 244.0,124.0 L 249.0,143.0 L 258.0,162.0 L 279.0,183.0 L 301.0,196.0 L 334.0,198.0 L 339.0,203.0 L 339.0,213.0 L 337.0,216.0 L 81.0,216.0 L 64.0,209.0 L 50.0,192.0 L 42.0,171.0 Z" fill="url(#roadSurface)" stroke="#111822" stroke-width="1.8" fill-rule="evenodd" stroke-linejoin="round"/>
+    <path d="M 11.0,147.0 L 11.0,179.0 L 24.0,211.0 L 31.0,222.0 L 44.0,234.0 L 70.0,246.0 L 191.0,249.0 L 345.0,247.0 L 359.0,241.0 L 370.0,226.0 L 371.0,191.0 L 365.0,180.0 L 349.0,168.0 L 328.0,165.0 L 312.0,166.0 L 296.0,156.0 L 280.0,133.0 L 279.0,115.0 L 298.0,85.0 L 319.0,67.0 L 335.0,58.0 L 382.0,54.0 L 432.0,55.0 L 450.0,65.0 L 467.0,85.0 L 473.0,103.0 L 474.0,124.0 L 469.0,143.0 L 462.0,153.0 L 437.0,171.0 L 427.0,182.0 L 418.0,202.0 L 416.0,221.0 L 423.0,236.0 L 437.0,246.0 L 470.0,247.0 L 491.0,241.0 L 510.0,231.0 L 524.0,216.0 L 533.0,196.0 L 533.0,45.0 L 522.0,19.0 L 509.0,7.0 L 491.0,0.0 L 177.0,0.0 L 156.0,9.0 L 139.0,27.0 L 130.0,50.0 L 131.0,71.0 L 136.0,82.0 L 146.0,92.0 L 184.0,109.0 L 197.0,119.0 L 203.0,131.0 L 201.0,147.0 L 184.0,162.0 L 115.0,183.0 L 108.0,183.0 L 92.0,177.0 L 83.0,169.0 L 80.0,154.0 L 118.0,58.0 L 119.0,33.0 L 108.0,18.0 L 85.0,10.0 L 70.0,15.0 L 63.0,22.0 L 23.0,113.0 Z M 436.0,26.0 L 489.0,28.0 L 496.0,32.0 L 502.0,40.0 L 507.0,58.0 L 507.0,182.0 L 500.0,201.0 L 492.0,209.0 L 477.0,217.0 L 460.0,221.0 L 446.0,219.0 L 448.0,202.0 L 456.0,192.0 L 471.0,183.0 L 490.0,162.0 L 501.0,134.0 L 502.0,107.0 L 497.0,84.0 L 482.0,57.0 L 466.0,42.0 Z M 360.0,27.0 L 326.0,32.0 L 301.0,44.0 L 271.0,73.0 L 255.0,96.0 L 248.0,115.0 L 250.0,133.0 L 263.0,162.0 L 285.0,183.0 L 302.0,192.0 L 335.0,194.0 L 340.0,197.0 L 343.0,202.0 L 341.0,219.0 L 80.0,220.0 L 63.0,213.0 L 45.0,192.0 L 38.0,172.0 L 39.0,151.0 L 87.0,38.0 L 92.0,42.0 L 91.0,50.0 L 54.0,142.0 L 53.0,170.0 L 62.0,188.0 L 76.0,200.0 L 98.0,209.0 L 119.0,210.0 L 201.0,185.0 L 219.0,171.0 L 230.0,150.0 L 232.0,122.0 L 226.0,106.0 L 216.0,95.0 L 168.0,73.0 L 158.0,64.0 L 160.0,47.0 L 170.0,34.0 L 180.0,28.0 L 194.0,26.0 L 343.0,27.0 L 351.0,24.0 Z" fill="#fbfcfd" stroke="#e2e7ec" stroke-width="1.1" fill-rule="evenodd"/>
+    <path d="M 11.0,147.0 L 11.0,179.0 L 24.0,211.0 L 31.0,222.0 L 44.0,234.0 L 70.0,246.0 L 191.0,249.0 L 345.0,247.0 L 359.0,241.0 L 370.0,226.0 L 371.0,191.0 L 365.0,180.0 L 349.0,168.0 L 328.0,165.0 L 312.0,166.0 L 296.0,156.0 L 280.0,133.0 L 279.0,115.0 L 298.0,85.0 L 319.0,67.0 L 335.0,58.0 L 382.0,54.0 L 432.0,55.0 L 450.0,65.0 L 467.0,85.0 L 473.0,103.0 L 474.0,124.0 L 469.0,143.0 L 462.0,153.0 L 437.0,171.0 L 427.0,182.0 L 418.0,202.0 L 416.0,221.0 L 423.0,236.0 L 437.0,246.0 L 470.0,247.0 L 491.0,241.0 L 510.0,231.0 L 524.0,216.0 L 533.0,196.0 L 533.0,45.0 L 522.0,19.0 L 509.0,7.0 L 491.0,0.0 L 177.0,0.0 L 156.0,9.0 L 139.0,27.0 L 130.0,50.0 L 131.0,71.0 L 136.0,82.0 L 146.0,92.0 L 184.0,109.0 L 197.0,119.0 L 203.0,131.0 L 201.0,147.0 L 184.0,162.0 L 115.0,183.0 L 108.0,183.0 L 92.0,177.0 L 83.0,169.0 L 80.0,154.0 L 118.0,58.0 L 119.0,33.0 L 108.0,18.0 L 85.0,10.0 L 70.0,15.0 L 63.0,22.0 L 23.0,113.0 Z M 436.0,26.0 L 489.0,28.0 L 496.0,32.0 L 502.0,40.0 L 507.0,58.0 L 507.0,182.0 L 500.0,201.0 L 492.0,209.0 L 477.0,217.0 L 460.0,221.0 L 446.0,219.0 L 448.0,202.0 L 456.0,192.0 L 471.0,183.0 L 490.0,162.0 L 501.0,134.0 L 502.0,107.0 L 497.0,84.0 L 482.0,57.0 L 466.0,42.0 Z M 360.0,27.0 L 326.0,32.0 L 301.0,44.0 L 271.0,73.0 L 255.0,96.0 L 248.0,115.0 L 250.0,133.0 L 263.0,162.0 L 285.0,183.0 L 302.0,192.0 L 335.0,194.0 L 340.0,197.0 L 343.0,202.0 L 341.0,219.0 L 80.0,220.0 L 63.0,213.0 L 45.0,192.0 L 38.0,172.0 L 39.0,151.0 L 87.0,38.0 L 92.0,42.0 L 91.0,50.0 L 54.0,142.0 L 53.0,170.0 L 62.0,188.0 L 76.0,200.0 L 98.0,209.0 L 119.0,210.0 L 201.0,185.0 L 219.0,171.0 L 230.0,150.0 L 232.0,122.0 L 226.0,106.0 L 216.0,95.0 L 168.0,73.0 L 158.0,64.0 L 160.0,47.0 L 170.0,34.0 L 180.0,28.0 L 194.0,26.0 L 343.0,27.0 L 351.0,24.0 Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 5" opacity=".92" fill-rule="evenodd"/>
+
+    <!-- Three colored visual sector bands along the unchanged outer contour. -->
+    <path d="M 7.0,146.0 L 7.0,180.0 L 19.0,211.0 L 26.0,222.0 L 43.0,238.0 L 66.0,249.0 L 352.0,249.0 L 360.0,245.0 L 371.0,234.0 L 374.0,227.0 L 375.0,190.0 L 373.0,185.0 L 360.0,170.0 L 350.0,164.0 L 328.0,161.0 L 313.0,162.0 L 302.0,156.0 L 288.0,139.0 L 283.0,129.0 L 282.0,119.0 L 299.0,90.0 L 312.0,77.0 L 336.0,62.0 L 382.0,58.0 L 431.0,59.0 L 449.0,69.0 L 462.0,85.0 L 468.0,99.0 L 470.0,123.0 L 466.0,139.0 L 457.0,153.0 L 436.0,167.0 L 422.0,182.0 L 413.0,205.0 L 413.0,226.0 L 418.0,236.0 L 434.0,249.0 L 479.0,249.0 L 511.0,235.0 L 527.0,219.0 L 537.0,197.0 L 537.0,44.0 L 527.0,19.0 L 513.0,5.0 L 504.0,0.0 L 165.0,0.0 L 155.0,5.0 L 134.0,27.0 L 126.0,49.0 L 127.0,72.0 L 131.0,82.0 L 145.0,96.0 L 189.0,117.0 L 198.0,127.0 L 198.0,143.0 L 194.0,150.0 L 183.0,158.0 L 108.0,179.0 L 90.0,171.0 L 85.0,164.0 L 84.0,155.0 L 122.0,59.0 L 123.0,32.0 L 120.0,25.0 L 109.0,14.0 L 97.0,8.0 L 85.0,6.0 L 69.0,11.0 L 58.0,22.0 L 20.0,109.0 Z" pathLength="1000" fill="none" stroke="#e33350" stroke-width="3.9" stroke-linecap="round" stroke-dasharray="310 1000" stroke-dashoffset="0"/>
+    <path d="M 7.0,146.0 L 7.0,180.0 L 19.0,211.0 L 26.0,222.0 L 43.0,238.0 L 66.0,249.0 L 352.0,249.0 L 360.0,245.0 L 371.0,234.0 L 374.0,227.0 L 375.0,190.0 L 373.0,185.0 L 360.0,170.0 L 350.0,164.0 L 328.0,161.0 L 313.0,162.0 L 302.0,156.0 L 288.0,139.0 L 283.0,129.0 L 282.0,119.0 L 299.0,90.0 L 312.0,77.0 L 336.0,62.0 L 382.0,58.0 L 431.0,59.0 L 449.0,69.0 L 462.0,85.0 L 468.0,99.0 L 470.0,123.0 L 466.0,139.0 L 457.0,153.0 L 436.0,167.0 L 422.0,182.0 L 413.0,205.0 L 413.0,226.0 L 418.0,236.0 L 434.0,249.0 L 479.0,249.0 L 511.0,235.0 L 527.0,219.0 L 537.0,197.0 L 537.0,44.0 L 527.0,19.0 L 513.0,5.0 L 504.0,0.0 L 165.0,0.0 L 155.0,5.0 L 134.0,27.0 L 126.0,49.0 L 127.0,72.0 L 131.0,82.0 L 145.0,96.0 L 189.0,117.0 L 198.0,127.0 L 198.0,143.0 L 194.0,150.0 L 183.0,158.0 L 108.0,179.0 L 90.0,171.0 L 85.0,164.0 L 84.0,155.0 L 122.0,59.0 L 123.0,32.0 L 120.0,25.0 L 109.0,14.0 L 97.0,8.0 L 85.0,6.0 L 69.0,11.0 L 58.0,22.0 L 20.0,109.0 Z" pathLength="1000" fill="none" stroke="#e5b83d" stroke-width="3.9" stroke-linecap="round" stroke-dasharray="310 1000" stroke-dashoffset="-333"/>
+    <path d="M 7.0,146.0 L 7.0,180.0 L 19.0,211.0 L 26.0,222.0 L 43.0,238.0 L 66.0,249.0 L 352.0,249.0 L 360.0,245.0 L 371.0,234.0 L 374.0,227.0 L 375.0,190.0 L 373.0,185.0 L 360.0,170.0 L 350.0,164.0 L 328.0,161.0 L 313.0,162.0 L 302.0,156.0 L 288.0,139.0 L 283.0,129.0 L 282.0,119.0 L 299.0,90.0 L 312.0,77.0 L 336.0,62.0 L 382.0,58.0 L 431.0,59.0 L 449.0,69.0 L 462.0,85.0 L 468.0,99.0 L 470.0,123.0 L 466.0,139.0 L 457.0,153.0 L 436.0,167.0 L 422.0,182.0 L 413.0,205.0 L 413.0,226.0 L 418.0,236.0 L 434.0,249.0 L 479.0,249.0 L 511.0,235.0 L 527.0,219.0 L 537.0,197.0 L 537.0,44.0 L 527.0,19.0 L 513.0,5.0 L 504.0,0.0 L 165.0,0.0 L 155.0,5.0 L 134.0,27.0 L 126.0,49.0 L 127.0,72.0 L 131.0,82.0 L 145.0,96.0 L 189.0,117.0 L 198.0,127.0 L 198.0,143.0 L 194.0,150.0 L 183.0,158.0 L 108.0,179.0 L 90.0,171.0 L 85.0,164.0 L 84.0,155.0 L 122.0,59.0 L 123.0,32.0 L 120.0,25.0 L 109.0,14.0 L 97.0,8.0 L 85.0,6.0 L 69.0,11.0 L 58.0,22.0 L 20.0,109.0 Z" pathLength="1000" fill="none" stroke="#2587c7" stroke-width="3.9" stroke-linecap="round" stroke-dasharray="310 1000" stroke-dashoffset="-666"/>
+
+    <!-- Indicative corner numbering: reference markers, not official timing sectors. -->
+    <g>
+      <g transform="translate(18 136)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">01</text></g>
+      <g transform="translate(18 187)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">02</text></g>
+      <g transform="translate(45 224)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">03</text></g>
+      <g transform="translate(155 247)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">04</text></g>
+      <g transform="translate(355 222)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">05</text></g>
+      <g transform="translate(300 150)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">06</text></g>
+      <g transform="translate(282 112)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">07</text></g>
+      <g transform="translate(339 67)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">08</text></g>
+      <g transform="translate(382 56)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">09</text></g>
+      <g transform="translate(450 82)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">10</text></g>
+      <g transform="translate(468 132)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">11</text></g>
+      <g transform="translate(430 184)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">12</text></g>
+      <g transform="translate(418 222)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">13</text></g>
+      <g transform="translate(490 235)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">14</text></g>
+      <g transform="translate(535 146)"><circle r="8.2" class="cornerCircle"/><text y=".5" class="cornerNumber">15</text></g>
+    </g>
+
+    <!-- Sector tags are visual navigation aids; exact split points can be tuned after track review. -->
+    <g transform="translate(192 264)">
+      <rect x="-22" y="-9" width="44" height="18" rx="2" fill="#e33350"/>
+      <text y="3" text-anchor="middle" class="sectorText">SETOR 01</text>
+    </g>
+    <g transform="translate(322 112) rotate(33)">
+      <rect x="-22" y="-9" width="44" height="18" rx="2" fill="#c79b25"/>
+      <text y="3" text-anchor="middle" class="sectorText">SETOR 02</text>
+    </g>
+    <g transform="translate(425 23) rotate(8)">
+      <rect x="-22" y="-9" width="44" height="18" rx="2" fill="#2179b4"/>
+      <text y="3" text-anchor="middle" class="sectorText">SETOR 03</text>
+    </g>
+  </g>
+</g>
+
+<path d="M38 624H1242" stroke="#dce1e7" stroke-width="1"/>
+<g transform="translate(52 642)">
+  <circle cx="4" cy="-3" r="4" fill="#e33350"/><text x="14" y="0" class="footerText">SETOR 01</text>
+  <circle cx="104" cy="-3" r="4" fill="#e5b83d"/><text x="114" y="0" class="footerText">SETOR 02</text>
+  <circle cx="204" cy="-3" r="4" fill="#2587c7"/><text x="214" y="0" class="footerText">SETOR 03</text>
+  <text x="370" y="0" class="footerText">CURVAS NUMERADAS PARA REFERÊNCIA VISUAL · VALIDAR COM A ORGANIZAÇÃO</text>
+  <text x="1220" y="0" text-anchor="end" class="footerText">KART POINT / CLT</text>
+</g>
+</svg>
