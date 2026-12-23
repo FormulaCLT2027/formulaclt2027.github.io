@@ -3194,3 +3194,100 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .season-setup-save-row .primary-btn { width: 100%; }
   .season-setup-updated { text-align: left; }
 }
+
+
+/* Playful kart loop in the homepage hero */
+.hero-copy { width: 46%; max-width: 470px; }
+.hero-video-visual {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 56%;
+  padding: 22px 42px 22px 12px;
+  background: radial-gradient(ellipse at 72% 52%, #42242b 0%, #27232a 44%, #1b1d23 78%);
+}
+.hero-video-frame {
+  position: relative;
+  width: min(100%, 500px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid rgba(218, 225, 236, .28);
+  border-radius: 5px;
+  background: #090b10;
+  box-shadow: 0 17px 38px rgba(0,0,0,.48), 0 0 0 4px rgba(255,255,255,.025);
+  transform: perspective(900px) rotateY(-5deg) rotateZ(.6deg);
+}
+.hero-kart-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-video-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(0,0,0,.68), transparent 48%);
+}
+.hero-video-badge {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 3px;
+  color: #f5f6f8;
+  background: rgba(10,12,16,.78);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  backdrop-filter: blur(5px);
+}
+.hero-video-badge span { width: 6px; height: 6px; border-radius: 50%; background: #e34856; box-shadow: 0 0 8px #e34856; }
+.hero-video-caption {
+  position: absolute;
+  z-index: 1;
+  left: 13px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+.hero-video-caption strong {
+  color: #fff;
+  font: 900 clamp(15px, 1.9vw, 23px)/1 'Barlow Condensed', sans-serif;
+  letter-spacing: .3px;
+  text-shadow: 0 2px 8px #000;
+}
+.hero-video-caption small { color: rgba(255,255,255,.76); font-size: 6px; font-weight: 900; letter-spacing: 1.2px; }
+@media (max-width: 1100px) {
+  .hero-copy { max-width: 420px; }
+  .hero-video-visual { width: 53%; padding-right: 25px; }
+  .hero-video-frame { transform: none; }
+}
+@media (max-width: 800px) {
+  .hero { min-height: 445px; padding-bottom: 205px; align-items: flex-start; }
+  .hero-copy { width: 100%; max-width: 100%; }
+  .hero-video-visual {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 190px;
+    justify-content: center;
+    padding: 0 20px 18px;
+    opacity: 1;
+    background: transparent;
+  }
+  .hero-video-frame { width: min(100%, 390px); transform: none; }
+  .hero:after { background: linear-gradient(180deg, #1b1d23 0%, rgba(27,29,35,.96) 48%, rgba(27,29,35,.12) 100%); }
+  .hero-stamp { z-index: 4; }
+}
+@media (max-width: 430px) {
+  .hero { min-height: 460px; }
+  .hero-video-visual { height: 174px; padding: 0 13px 15px; }
+  .hero-video-frame { width: 100%; }
+  .hero-actions { flex-wrap: wrap; }
+}

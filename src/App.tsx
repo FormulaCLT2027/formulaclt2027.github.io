@@ -2129,7 +2129,23 @@ function App() {
                   <p>Notícias, comunicados, bastidores e tudo o que movimenta a temporada 2027 da Fórmula CLT.</p>
                   <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button><button className="text-btn" onClick={() => navigate('race-center')}>CENTRAL DE CORRIDAS <span>↗</span></button></div>
                 </div>
-                <div className="hero-visual"><div className="hero-number">27</div><div className="speed-line line-one" /><div className="speed-line line-two" /><div className="speed-line line-three" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-chip"><Zap size={14} fill="currentColor" /> FULL THROTTLE</div><div className="hero-caption">FORMULA CLT <span>•</span> 2027</div></div>
+                <div className="hero-visual hero-video-visual">
+                  <div className="hero-video-frame">
+                    <video
+                      className="hero-kart-video"
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label="Vídeo bem-humorado de uma corrida de kart da Fórmula CLT"
+                    >
+                      <source src={import.meta.env.BASE_URL + 'grid-kart-loop.mp4'} type="video/mp4" />
+                    </video>
+                    <div className="hero-video-badge"><span /> KARTS EM AÇÃO</div>
+                    <div className="hero-video-caption"><strong>TÁ TRANQUILO! 😎</strong><small>FÓRMULA CLT · KART RACING</small></div>
+                  </div>
+                </div>
                 <div className="hero-stamp">F<br />CLT</div>
               </section>
 
