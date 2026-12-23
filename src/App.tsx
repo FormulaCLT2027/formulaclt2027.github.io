@@ -23,6 +23,8 @@ type Driver = {
   bio: string | null
   instagram_handle: string | null
   profile_updated_at: string | null
+  // Optional until the championship team confirms each driver's nationality.
+  nationality_code?: string | null
 }
 type Team = { id: string; name: string; color: string; image_url: string | null; icon_url: string | null }
 type Round = {
@@ -276,6 +278,13 @@ function formatFanCommentDate(value: string) {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
   })
 }
+
+function countryFlagEmoji(value?: string | null) {
+  const code = (value || '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(code)) return ''
+  return String.fromCodePoint(...Array.from(code).map(char => 127397 + char.charCodeAt(0)))
+}
+
 
 
 function App() {
@@ -716,6 +725,7 @@ function App() {
     () => [...drivers].sort((a, b) => b.points - a.points || b.wins - a.wins || a.full_name.localeCompare(b.full_name)),
     [drivers],
   )
+  const standingsAreActive = sortedDrivers.some(driver => driver.points > 0 || driver.wins > 0)
   const nextRound = rounds.find(round => round.status === 'upcoming') || rounds.find(round => round.status !== 'completed')
   const selectedCircuitRound = rounds.find(round => round.id === selectedCircuitRoundId) || rounds[0] || null
   const selectedCircuitAnnotation = circuitAnnotations.find(item => item.id === activeCircuitAnnotationId) || null
@@ -3263,11 +3273,74 @@ function App() {
 
           {activePage === 'standings' && (
             <>
-              <PageHeading kicker="DISPUTA PELO TÍTULO" title="CLASSIFICAÇÃO" description="Acompanhe a pontuação dos pilotos na temporada 2027." />
+              <PageHeading kicker="DISPUTA PELO TÍTULO" title="CLASSIFICAÇÃO" description="Acompanhe o grid, as equipes e a pontuação dos pilotos na temporada 2027." />
+
+              <section className="clt-pilot-showcase">
+                <div className="clt-pilot-showcase-heading">
+                  <div>
+                    <div className="section-kicker">GRID DA TEMPORADA · 2027</div>
+                    <h3>PILOTOS <span>EM DESTAQUE</span></h3>
+                    <p>Conheça os nomes que formam o grid da Fórmula CLT.</p>
+                  </div>
+                  <div className="round-badge">{drivers.length} PILOTOS</div>
+                </div>
+
+                {!standingsAreActive && (
+                  <div className="clt-grid-provisional-note">
+                    <Activity size={14} />
+                    GRID PROVISÓRIO · posições, equipes e nacionalidades serão atualizadas conforme as definições oficiais da temporada.
+                  </div>
+                )}
+
+                <div className="clt-pilot-showcase-grid">
+                  {sortedDrivers.map((driver, index) => {
+                    const team = teams.find(item => item.id === driver.team_id)
+                    const nationalityCode = driver.nationality_code || ''
+                    const nationalityFlag = countryFlagEmoji(nationalityCode)
+                    return (
+                      <button
+                        type="button"
+                        key={driver.id}
+                        className="clt-pilot-showcase-card"
+                        style={team?.color ? { background: `linear-gradient(112deg, #121b29 0%, ${team.color} 100%)` } : undefined}
+                        onClick={() => openDriverProfile(driver.id)}
+                        aria-label={'Abrir perfil de ' + driver.full_name}
+                      >
+                        <span className="clt-pilot-card-topline">
+                          <span>{standingsAreActive ? String(index + 1) + 'º' : 'GRID 2027'}</span>
+                          <span className="clt-pilot-card-number">#{driver.kart_number}</span>
+                        </span>
+                        {driver.photo_url ? (
+                          <img className="clt-pilot-card-photo" src={driver.photo_url} alt="" loading="lazy" />
+                        ) : (
+                          <span className="clt-pilot-card-portrait-placeholder" aria-hidden="true">
+                            <span>{driver.full_name.split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase()}</span>
+                          </span>
+                        )}
+                        <span className="clt-pilot-card-copy">
+                          <span className="clt-pilot-card-team">
+                            <span style={{ background: team?.color || '#e05245' }} />
+                            {team?.name || 'EQUIPE A DEFINIR'}
+                          </span>
+                          <strong>{driver.full_name}</strong>
+                          <span className={'clt-pilot-card-nationality' + (nationalityFlag ? '' : ' is-pending')}>
+                            {nationalityFlag ? <><span className="clt-pilot-card-flag">{nationalityFlag}</span>{nationalityCode.toUpperCase()}</> : <><Flag size={13} /> NACIONALIDADE A DEFINIR</>}
+                          </span>
+                          <span className="clt-pilot-card-points">{driver.points} <small>PTS.</small></span>
+                          <span className="clt-pilot-card-wins">{driver.wins} VITÓRIAS</span>
+                        </span>
+                        <span className="clt-pilot-card-cta">VER PERFIL <ArrowUpRight size={13} /></span>
+                      </button>
+                    )
+                  })}
+                  {sortedDrivers.length === 0 && <div className="panel empty-state">Os pilotos cadastrados aparecerão aqui.</div>}
+                </div>
+              </section>
+
               <section className="panel full-panel">
-                <div className="panel-header"><div><div className="section-kicker">RANKING OFICIAL</div><h3>PILOTOS <span>2027</span></h3></div><div className="round-badge">{drivers.length} PILOTOS</div></div>
-                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={index === 0 ? 'position first' : 'position'}>{String(index + 1).padStart(2, '0')}</span></td><td className="number-cell">{driver.kart_number}</td><td><button type="button" className="profile-table-link" onClick={() => openDriverProfile(driver.id)}><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></button></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Sem equipe'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
-                <div className="panel-note"><Activity size={14} /> Os critérios oficiais de pontuação serão aplicados após a confirmação do regulamento.</div>
+                <div className="panel-header"><div><div className="section-kicker">{standingsAreActive ? 'RANKING OFICIAL' : 'TABELA PROVISÓRIA'}</div><h3>PILOTOS <span>2027</span></h3></div><div className="round-badge">{drivers.length} PILOTOS</div></div>
+                <div className="table-wrap"><table><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>EQUIPE</th><th>VITÓRIAS</th><th className="points-head">PONTOS</th></tr></thead><tbody>{sortedDrivers.map((driver, index) => <tr key={driver.id}><td><span className={standingsAreActive && index === 0 ? 'position first' : 'position'}>{standingsAreActive ? String(index + 1).padStart(2, '0') : '—'}</span></td><td className="number-cell">{driver.kart_number}</td><td><button type="button" className="profile-table-link" onClick={() => openDriverProfile(driver.id)}><DriverIdentity driver={driver} team={teams.find(team => team.id === driver.team_id)} /></button></td><td className="muted-cell">{teams.find(team => team.id === driver.team_id)?.name || 'Equipe a definir'}</td><td className="muted-cell">{driver.wins}</td><td className="points-cell">{driver.points}</td></tr>)}{sortedDrivers.length === 0 && <tr><td colSpan={6} className="empty-cell">A classificação aparecerá aqui quando os pilotos forem cadastrados.</td></tr>}</tbody></table></div>
+                <div className="panel-note"><Activity size={14} /> Os critérios oficiais de pontuação serão aplicados após a confirmação do regulamento. As posições aparecem quando houver resultados lançados.</div>
               </section>
             </>
           )}

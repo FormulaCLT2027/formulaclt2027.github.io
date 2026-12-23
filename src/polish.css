@@ -3355,3 +3355,269 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .driver-kart-admin-editor > div input { width: 58px; }
   .driver-kart-admin-editor > div button { flex: 1; }
 }
+
+
+/* Fórmula CLT — featured driver cards inspired by modern motorsport standings */
+.clt-pilot-showcase {
+  margin: 0 0 18px;
+}
+.clt-pilot-showcase-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 13px;
+}
+.clt-pilot-showcase-heading h3 {
+  margin: 4px 0 3px;
+  color: #f4f5f7;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(23px, 2.6vw, 31px);
+  font-weight: 900;
+  line-height: .98;
+  letter-spacing: -.35px;
+}
+.clt-pilot-showcase-heading h3 span {
+  color: #e65b4d;
+}
+.clt-pilot-showcase-heading p {
+  margin: 7px 0 0;
+  color: #969ba6;
+  font-size: 12px;
+}
+.clt-grid-provisional-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 13px;
+  padding: 10px 12px;
+  border: 1px solid rgba(230, 91, 77, .22);
+  border-radius: 7px;
+  background: rgba(230, 91, 77, .055);
+  color: #d5b4af;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .25px;
+  line-height: 1.5;
+}
+.clt-grid-provisional-note svg {
+  flex: 0 0 auto;
+  color: #e65b4d;
+}
+.clt-pilot-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+.clt-pilot-showcase-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 205px;
+  overflow: hidden;
+  padding: 15px 15px 13px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 9px;
+  background: linear-gradient(112deg, #172337 0%, #1d3c5d 100%);
+  color: #fff;
+  text-align: left;
+  isolation: isolate;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0,0,0,.13);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.clt-pilot-showcase-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255,255,255,.24);
+  box-shadow: 0 14px 28px rgba(0,0,0,.22);
+}
+.clt-pilot-showcase-card:focus-visible {
+  outline: 2px solid #f0c27a;
+  outline-offset: 3px;
+}
+.clt-pilot-showcase-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, rgba(8,13,21,.18) 0%, transparent 100%);
+}
+.clt-pilot-card-topline {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 20px;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: .2px;
+}
+.clt-pilot-card-number {
+  padding: 4px 7px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 4px;
+  background: rgba(3,8,14,.27);
+  font-size: 13px;
+}
+.clt-pilot-card-photo {
+  position: absolute;
+  z-index: 0;
+  right: 1%;
+  bottom: 0;
+  width: 54%;
+  height: 86%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.24));
+  opacity: .94;
+  pointer-events: none;
+}
+.clt-pilot-card-portrait-placeholder {
+  position: absolute;
+  z-index: 0;
+  right: -7%;
+  bottom: -20%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60%;
+  height: 100%;
+  color: rgba(255,255,255,.11);
+  pointer-events: none;
+}
+.clt-pilot-card-portrait-placeholder span {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(90px, 11vw, 150px);
+  font-weight: 900;
+  letter-spacing: -9px;
+}
+.clt-pilot-card-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 68%;
+  min-height: 154px;
+  padding-top: 17px;
+  pointer-events: none;
+}
+.clt-pilot-card-team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255,255,255,.88);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .85px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.clt-pilot-card-team > span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 9px rgba(255,255,255,.2);
+}
+.clt-pilot-card-copy > strong {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 900;
+  line-height: .98;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.clt-pilot-card-nationality {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: rgba(255,255,255,.93);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .55px;
+}
+.clt-pilot-card-nationality.is-pending {
+  color: rgba(255,255,255,.62);
+  font-size: 8px;
+}
+.clt-pilot-card-nationality svg {
+  opacity: .75;
+}
+.clt-pilot-card-flag {
+  font-size: 16px;
+  line-height: 1;
+}
+.clt-pilot-card-points {
+  margin-top: auto;
+  padding-top: 12px;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 27px;
+  font-weight: 900;
+  line-height: .9;
+  text-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.clt-pilot-card-points small {
+  font-size: 10px;
+  letter-spacing: .7px;
+}
+.clt-pilot-card-wins {
+  margin-top: 5px;
+  color: rgba(255,255,255,.75);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.clt-pilot-card-cta {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: rgba(0,0,0,.28);
+  color: rgba(255,255,255,.9);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .55px;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.clt-pilot-showcase-card:hover .clt-pilot-card-cta,
+.clt-pilot-showcase-card:focus-visible .clt-pilot-card-cta {
+  opacity: 1;
+}
+@media (max-width: 1100px) {
+  .clt-pilot-showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .clt-pilot-showcase-heading { align-items: flex-start; }
+  .clt-pilot-showcase-grid { grid-template-columns: 1fr; gap: 10px; }
+  .clt-pilot-showcase-card { min-height: 194px; }
+  .clt-pilot-card-copy > strong { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clt-pilot-showcase-card { transition: none; }
+  .clt-pilot-showcase-card:hover { transform: none; }
+}
