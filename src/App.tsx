@@ -1228,7 +1228,7 @@ function App() {
   async function updateDriverKartNumber(driver: Driver, rawValue: string) {
     if (!supabase || !isAdmin) return
     const number = rawValue.trim()
-    if (!/^\\d{1,3}$/.test(number)) {
+    if (!/^[0-9]{1,3}$/.test(number)) {
       notify('Informe um número de kart com 1 a 3 dígitos.')
       return
     }
@@ -1902,7 +1902,7 @@ function App() {
     const bio = pilotProfileBio.trim()
     const instagram = pilotProfileInstagram.trim().replace(/^@/, '')
 
-    if (!/^\\d{1,3}$/.test(kartNumberValue)) {
+    if (!/^[0-9]{1,3}$/.test(kartNumberValue)) {
       notify('O número do kart deve ter de 1 a 3 dígitos.')
       return
     }
@@ -3329,7 +3329,7 @@ function App() {
                                   maxLength={3}
                                   defaultValue={driver.kart_number}
                                   aria-label={'Número do kart de ' + driver.full_name}
-                                  onChange={event => { event.currentTarget.value = event.currentTarget.value.replace(/\\D/g, '').slice(0, 3) }}
+                                  onChange={event => { event.currentTarget.value = event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 3) }}
                                   required
                                 />
                                 <button type="submit" disabled={kartNumberSavingId === driver.id}>
@@ -3941,7 +3941,7 @@ function App() {
                           pattern="[0-9]{1,3}"
                           maxLength={3}
                           value={pilotProfileKartNumber}
-                          onChange={event => setPilotProfileKartNumber(event.target.value.replace(/\\D/g, '').slice(0, 3))}
+                          onChange={event => setPilotProfileKartNumber(event.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
                           placeholder="Ex.: 27"
                           required
                         />
