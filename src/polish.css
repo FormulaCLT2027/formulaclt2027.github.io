@@ -3621,3 +3621,289 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .clt-pilot-showcase-card { transition: none; }
   .clt-pilot-showcase-card:hover { transform: none; }
 }
+
+
+/* Driver nationality picker and profile flag identity */
+.nationality-picker {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+.nationality-picker-label {
+  color: #aeb8c7;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.nationality-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border: 1px solid #3a4555;
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  color: #f5f7fa;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+.nationality-picker-trigger:hover,
+.nationality-picker-trigger[aria-expanded="true"] {
+  border-color: rgba(230,91,77,.75);
+  background: rgba(230,91,77,.07);
+}
+.nationality-picker-trigger:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.nationality-picker-flag {
+  display: grid;
+  width: 42px;
+  height: 30px;
+  flex: 0 0 42px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 5px;
+  background: rgba(0,0,0,.25);
+  color: #b9c4d2;
+}
+.nationality-picker-flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nationality-picker-selected {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.nationality-picker-selected strong {
+  overflow: hidden;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nationality-picker-selected small {
+  color: #8591a0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.nationality-picker-chevron {
+  flex: 0 0 auto;
+  color: #a9b4c3;
+  transition: transform .18s ease;
+}
+.nationality-picker-chevron.is-open { transform: rotate(180deg); }
+.nationality-picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #3b4656;
+  border-radius: 7px;
+  background: #111821;
+  box-shadow: 0 12px 28px rgba(0,0,0,.24);
+}
+.nationality-picker-search {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #333e4e;
+  border-radius: 5px;
+  background: #0b1119;
+  color: #8794a4;
+}
+.nationality-picker-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f4f6fa;
+  font-size: 11px;
+}
+.nationality-picker-search small {
+  flex: 0 0 auto;
+  color: #758193;
+  font-size: 8px;
+  font-weight: 900;
+}
+.nationality-picker-options {
+  display: grid;
+  max-height: 228px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.nationality-picker-option {
+  display: flex;
+  min-width: 0;
+  min-height: 37px;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255,255,255,.025);
+  color: #dce2eb;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.nationality-picker-option:hover,
+.nationality-picker-option.selected {
+  border-color: rgba(230,91,77,.5);
+  background: rgba(230,91,77,.12);
+  color: #fff;
+}
+.nationality-picker-option img {
+  display: block;
+  width: 25px;
+  height: 18px;
+  flex: 0 0 25px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.nationality-picker-option span {
+  flex: 1;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nationality-picker-option small {
+  color: #8792a0;
+  font-size: 7px;
+  font-weight: 900;
+}
+.nationality-picker-option svg { flex: 0 0 auto; color: #ef8a78; }
+.nationality-picker-empty {
+  grid-column: 1 / -1;
+  padding: 18px 8px;
+  color: #929baa;
+  font-size: 10px;
+  text-align: center;
+}
+.nationality-picker-clear {
+  min-height: 30px;
+  border: 1px solid #394454;
+  border-radius: 4px;
+  background: transparent;
+  color: #aeb8c7;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.nationality-picker-clear:hover { border-color: #d65c53; color: #fff; }
+.nationality-picker-compact .nationality-picker-trigger { min-height: 45px; }
+.nationality-picker-compact .nationality-picker-flag { width: 36px; height: 26px; flex-basis: 36px; }
+.nationality-picker-compact .nationality-picker-selected strong { font-size: 15px; }
+.profile-admin-nationality-editor {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(230px, .85fr);
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 15px;
+  border-color: rgba(229,91,77,.3);
+}
+.profile-admin-nationality-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.profile-admin-nationality-copy strong {
+  color: #f4f6fa;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+}
+.profile-admin-nationality-copy small,
+.profile-admin-nationality-saving {
+  color: #929dac;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.profile-admin-nationality-saving {
+  grid-column: 2;
+  color: #e9a18e;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.pilot-profile-nationality-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.pilot-profile-nationality-field > small {
+  color: #8591a0;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.profile-nationality-tag,
+.pilot-nationality-tag {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+}
+.profile-nationality-tag img,
+.pilot-nationality-tag img {
+  display: block;
+  width: 23px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.2);
+}
+.profile-nationality-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-nationality-value img {
+  display: block;
+  width: 27px;
+  height: 19px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.clt-pilot-card-flag-image {
+  display: inline-block;
+  width: 22px;
+  height: 15px;
+  flex: 0 0 22px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.18);
+}
+@media (max-width: 700px) {
+  .nationality-picker-options { grid-template-columns: 1fr; }
+  .profile-admin-nationality-editor { grid-template-columns: 1fr; }
+  .profile-admin-nationality-saving { grid-column: 1; }
+}

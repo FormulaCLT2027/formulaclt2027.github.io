@@ -75,6 +75,7 @@ export type Database = {
           id: string
           instagram_handle: string | null
           kart_number: string
+          nationality_code: string | null
           nickname: string | null
           photo_url: string | null
           points: number
@@ -91,6 +92,7 @@ export type Database = {
           id?: string
           instagram_handle?: string | null
           kart_number: string
+          nationality_code?: string | null
           nickname?: string | null
           photo_url?: string | null
           points?: number
@@ -106,6 +108,7 @@ export type Database = {
           id?: string
           instagram_handle?: string | null
           kart_number?: string
+          nationality_code?: string | null
           nickname?: string | null
           photo_url?: string | null
           points?: number
@@ -574,6 +577,14 @@ export type Database = {
           p_instagram_handle: string
           p_kart_number: string
           p_nickname: string
+        }
+        Returns: boolean
+      }
+      update_driver_nationality: {
+        Args: {
+          p_access_code: string | null
+          p_driver_id: string
+          p_nationality_code: string | null
         }
         Returns: boolean
       }

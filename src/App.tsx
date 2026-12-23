@@ -4,7 +4,7 @@ import {
   Gauge, LogIn, LogOut, Menu, Plus, Shield, Trash2, Trophy,
   Users, X, Zap, ImagePlus, UserRound, UserPlus, UserMinus, Heart, Star, ThumbsUp, BarChart3, MessageSquare, Send,
   MapPin, AlertTriangle, ArrowLeftRight, Route, Instagram, FileUp, FileText, Images, Video, UploadCloud, Newspaper, Megaphone, Pencil, Clock3,
-  ClipboardCheck, Download, ShieldCheck
+  ClipboardCheck, Download, ShieldCheck, Search
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { parseLapTimePdf, sha256File, type ParsedLapTimeRow } from './lib/laptimePdf'
@@ -279,11 +279,116 @@ function formatFanCommentDate(value: string) {
   })
 }
 
-function countryFlagEmoji(value?: string | null) {
-  const code = (value || '').trim().toUpperCase()
-  if (!/^[A-Z]{2}$/.test(code)) return ''
-  return String.fromCodePoint(...Array.from(code).map(char => 127397 + char.charCodeAt(0)))
+
+const COUNTRY_CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ')
+const CountryDisplayNames = (Intl as unknown as {
+  DisplayNames: new (locales: string[], options: { type: 'region' }) => { of: (code: string) => string | undefined }
+}).DisplayNames
+const countryDisplayNames = new CountryDisplayNames(['pt-BR'], { type: 'region' })
+const NATIONALITY_OPTIONS = COUNTRY_CODES
+  .map(code => ({ code, name: countryDisplayNames.of(code) || code }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+
+function getNationalityInfo(code?: string | null) {
+  const normalized = (code || '').trim().toUpperCase()
+  return NATIONALITY_OPTIONS.find(country => country.code === normalized) || null
 }
+
+function getNationalityFlagUrl(code?: string | null) {
+  const normalized = (code || '').trim().toLowerCase()
+  return /^[a-z]{2}$/.test(normalized) ? `https://flagcdn.com/w40/${normalized}.png` : ''
+}
+
+type NationalityPickerProps = {
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  label?: string
+  compact?: boolean
+}
+
+function NationalityPicker({
+  value,
+  onChange,
+  disabled = false,
+  label = 'NACIONALIDADE',
+  compact = false,
+}: NationalityPickerProps) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const selected = getNationalityInfo(value)
+  const normalizedSearch = search.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR')
+  const filteredCountries = NATIONALITY_OPTIONS.filter(country => {
+    const haystack = (country.name + ' ' + country.code).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR')
+    return haystack.includes(normalizedSearch)
+  })
+
+  return (
+    <div className={'nationality-picker' + (compact ? ' nationality-picker-compact' : '')}>
+      <span className="nationality-picker-label">{label}</span>
+      <button
+        type="button"
+        className="nationality-picker-trigger"
+        onClick={() => { if (!disabled) { setOpen(current => !current); setSearch('') } }}
+        disabled={disabled}
+        aria-expanded={open}
+        aria-label={label}
+      >
+        <span className="nationality-picker-flag">
+          {selected
+            ? <img src={getNationalityFlagUrl(selected.code)} alt={'Bandeira de ' + selected.name} />
+            : <Flag size={18} />}
+        </span>
+        <span className="nationality-picker-selected">
+          <strong>{selected?.name || 'Selecione seu país'}</strong>
+          <small>{selected ? selected.code + ' · Nacionalidade' : 'Todas as bandeiras disponíveis'}</small>
+        </span>
+        <ChevronDown size={16} className={open ? 'nationality-picker-chevron is-open' : 'nationality-picker-chevron'} />
+      </button>
+      {open && (
+        <div className="nationality-picker-panel">
+          <div className="nationality-picker-search">
+            <span><Search size={15} /></span>
+            <input
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Buscar país ou sigla..."
+              aria-label="Buscar país"
+            />
+            <small>{filteredCountries.length}</small>
+          </div>
+          <div className="nationality-picker-options" role="listbox" aria-label="Países">
+            {filteredCountries.map(country => (
+              <button
+                type="button"
+                key={country.code}
+                role="option"
+                aria-selected={value === country.code}
+                className={value === country.code ? 'nationality-picker-option selected' : 'nationality-picker-option'}
+                onClick={() => { onChange(country.code); setOpen(false); setSearch('') }}
+              >
+                <img src={getNationalityFlagUrl(country.code)} alt="" loading="lazy" />
+                <span>{country.name}</span>
+                <small>{country.code}</small>
+                {value === country.code && <Check size={14} />}
+              </button>
+            ))}
+            {filteredCountries.length === 0 && <div className="nationality-picker-empty">Nenhum país encontrado.</div>}
+          </div>
+          <button
+            type="button"
+            className="nationality-picker-clear"
+            onClick={() => { onChange(''); setOpen(false); setSearch('') }}
+          >
+            Limpar nacionalidade
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 
 
 
@@ -361,8 +466,10 @@ function App() {
   const [pilotProfileNickname, setPilotProfileNickname] = useState('')
   const [pilotProfileBio, setPilotProfileBio] = useState('')
   const [pilotProfileInstagram, setPilotProfileInstagram] = useState('')
+  const [pilotProfileNationality, setPilotProfileNationality] = useState('')
   const [pilotProfileSaving, setPilotProfileSaving] = useState(false)
   const [kartNumberSavingId, setKartNumberSavingId] = useState<string | null>(null)
+  const [nationalitySavingId, setNationalitySavingId] = useState<string | null>(null)
   const [pilotPhotoUploading, setPilotPhotoUploading] = useState(false)
   const [raceSessions, setRaceSessions] = useState<RaceSession[]>([])
   const [raceResults, setRaceResults] = useState<RaceResult[]>([])
@@ -1261,6 +1368,26 @@ function App() {
     setKartNumberSavingId(null)
   }
 
+  async function updateDriverNationality(driver: Driver, nationalityCode: string) {
+    if (!supabase || !isAdmin) return
+    setNationalitySavingId(driver.id)
+    const { error } = await supabase.rpc('update_driver_nationality', {
+      p_driver_id: driver.id,
+      p_access_code: null,
+      p_nationality_code: nationalityCode || null,
+    })
+    if (error) {
+      notify('Não foi possível atualizar a nacionalidade de ' + driver.full_name + ': ' + error.message)
+    } else {
+      await loadData()
+      const country = getNationalityInfo(nationalityCode)
+      notify(country
+        ? 'Nacionalidade de ' + driver.full_name + ' definida como ' + country.name + '.'
+        : 'Nacionalidade de ' + driver.full_name + ' removida.')
+    }
+    setNationalitySavingId(null)
+  }
+
   async function removeDriver(id: string) {
     if (!supabase || !window.confirm('Remover este piloto do cadastro?')) return
     const { error } = await supabase.from('drivers').update({ active: false }).eq('id', id)
@@ -1566,6 +1693,7 @@ function App() {
     setPilotProfileNickname('')
     setPilotProfileBio('')
     setPilotProfileInstagram('')
+    setPilotProfileNationality('')
     notify('Sessão de piloto encerrada.')
   }
 
@@ -1942,8 +2070,17 @@ function App() {
     if (error) {
       notify('Não foi possível salvar seu perfil: ' + error.message)
     } else {
+      const { error: nationalityError } = await supabase.rpc('update_driver_nationality', {
+        p_driver_id: circuitDriverId,
+        p_access_code: circuitPilotCode,
+        p_nationality_code: pilotProfileNationality || null,
+      })
       await loadData()
-      notify('Perfil e número do kart atualizados!')
+      if (nationalityError) {
+        notify('Os demais dados foram salvos, mas não foi possível atualizar sua nacionalidade: ' + nationalityError.message)
+      } else {
+        notify('Perfil, número do kart e nacionalidade atualizados!')
+      }
     }
     setPilotProfileSaving(false)
   }
@@ -2110,6 +2247,7 @@ function App() {
     setPilotProfileNickname(driver?.nickname || '')
     setPilotProfileBio(driver?.bio || '')
     setPilotProfileInstagram(driver?.instagram_handle || '')
+    setPilotProfileNationality(driver?.nationality_code || '')
     setCircuitAnnotationPoint(null)
   }
 
@@ -3075,6 +3213,12 @@ function App() {
                       <div className="profile-driver-tags">
                         <span>POSIÇÃO {selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</span>
                         <span>KART #{selectedProfileDriver.kart_number}</span>
+                        {getNationalityInfo(selectedProfileDriver.nationality_code) && (
+                          <span className="profile-nationality-tag">
+                            <img src={getNationalityFlagUrl(selectedProfileDriver.nationality_code)} alt="" />
+                            {getNationalityInfo(selectedProfileDriver.nationality_code)?.name}
+                          </span>
+                        )}
                         <button type="button" onClick={() => selectedProfileDriver.team_id && openTeamProfile(selectedProfileDriver.team_id)}>
                           {teams.find(team => team.id === selectedProfileDriver.team_id)?.name || 'SEM ESCUDERIA'} <ArrowUpRight size={12} />
                         </button>
@@ -3095,6 +3239,23 @@ function App() {
                     </div>
                   </section>
 
+                  {isAdmin && (
+                    <section className="panel profile-admin-nationality-editor">
+                      <div className="profile-admin-nationality-copy">
+                        <div className="section-kicker">PAINEL DA ORGANIZAÇÃO</div>
+                        <strong>NACIONALIDADE DO PILOTO</strong>
+                        <small>Como administrador, você pode definir ou corrigir a bandeira deste perfil.</small>
+                      </div>
+                      <NationalityPicker
+                        compact
+                        value={selectedProfileDriver.nationality_code || ''}
+                        onChange={value => { void updateDriverNationality(selectedProfileDriver, value) }}
+                        disabled={nationalitySavingId === selectedProfileDriver.id}
+                      />
+                      {nationalitySavingId === selectedProfileDriver.id && <span className="profile-admin-nationality-saving">SALVANDO...</span>}
+                    </section>
+                  )}
+
                   <section className="profile-stat-grid">
                     <article className="stat-card"><div className="stat-top"><span>POSIÇÃO NO CAMPEONATO</span><Trophy size={16} /></div><div className="stat-value">{selectedProfilePosition > 0 ? String(selectedProfilePosition).padStart(2, '0') : '—'}</div><div className="stat-foot">{selectedProfilePosition > 0 ? 'Classificação oficial' : 'Aguardando definição da pontuação'}</div></article>
                     <article className="stat-card"><div className="stat-top"><span>VITÓRIAS OFICIAIS</span><Flag size={16} /></div><div className="stat-value">{selectedProfileDriver.wins}</div><div className="stat-foot">Dados administrados pela organização</div></article>
@@ -3110,6 +3271,7 @@ function App() {
                       <div className="profile-info-row"><span>Nome oficial</span><strong>{selectedProfileDriver.full_name}</strong></div>
                       <div className="profile-info-row"><span>Nome de exibição</span><strong>{selectedProfileDriver.nickname || 'Não informado'}</strong></div>
                       <div className="profile-info-row"><span>Número do kart</span><strong>#{selectedProfileDriver.kart_number}</strong></div>
+                      <div className="profile-info-row"><span>Nacionalidade</span><strong className="profile-nationality-value">{getNationalityInfo(selectedProfileDriver.nationality_code) ? <><img src={getNationalityFlagUrl(selectedProfileDriver.nationality_code)} alt="" /> {getNationalityInfo(selectedProfileDriver.nationality_code)?.name}</> : 'Não informada'}</strong></div>
                       <div className="profile-info-row"><span>Escuderia</span><strong>{teams.find(team => team.id === selectedProfileDriver.team_id)?.name || 'Sem escuderia'}</strong></div>
                       <div className="profile-info-row"><span>Velocidade média</span><strong>{selectedProfileAverageSpeed === null ? '—' : selectedProfileAverageSpeed.toFixed(1).replace('.', ',') + ' km/h'}</strong></div>
                     </section>
@@ -3295,8 +3457,7 @@ function App() {
                 <div className="clt-pilot-showcase-grid">
                   {sortedDrivers.map((driver, index) => {
                     const team = teams.find(item => item.id === driver.team_id)
-                    const nationalityCode = driver.nationality_code || ''
-                    const nationalityFlag = countryFlagEmoji(nationalityCode)
+                    const nationality = getNationalityInfo(driver.nationality_code)
                     return (
                       <button
                         type="button"
@@ -3323,8 +3484,10 @@ function App() {
                             {team?.name || 'EQUIPE A DEFINIR'}
                           </span>
                           <strong>{driver.full_name}</strong>
-                          <span className={'clt-pilot-card-nationality' + (nationalityFlag ? '' : ' is-pending')}>
-                            {nationalityFlag ? <><span className="clt-pilot-card-flag">{nationalityFlag}</span>{nationalityCode.toUpperCase()}</> : <><Flag size={13} /> NACIONALIDADE A DEFINIR</>}
+                          <span className={'clt-pilot-card-nationality' + (nationality ? '' : ' is-pending')}>
+                            {nationality
+                              ? <><img className="clt-pilot-card-flag-image" src={getNationalityFlagUrl(nationality.code)} alt="" />{nationality.name}</>
+                              : <><Flag size={13} /> NACIONALIDADE A DEFINIR</>}
                           </span>
                           <span className="clt-pilot-card-points">{driver.points} <small>PTS.</small></span>
                           <span className="clt-pilot-card-wins">{driver.wins} VITÓRIAS</span>
@@ -3966,6 +4129,12 @@ function App() {
                       {activePilotProfile.nickname && <div className="pilot-profile-nickname">“{activePilotProfile.nickname}”</div>}
                       <div className="pilot-profile-tags">
                         <span>KART #{activePilotProfile.kart_number}</span>
+                        {getNationalityInfo(activePilotProfile.nationality_code) && (
+                          <span className="pilot-nationality-tag">
+                            <img src={getNationalityFlagUrl(activePilotProfile.nationality_code)} alt="" />
+                            {getNationalityInfo(activePilotProfile.nationality_code)?.name}
+                          </span>
+                        )}
                         <span>{teams.find(team => team.id === activePilotProfile.team_id)?.name || 'SEM ESCUDERIA'}</span>
                         <span>POSIÇÃO {activePilotPosition > 0 ? String(activePilotPosition).padStart(2, '0') : '—'}</span>
                       </div>
@@ -4020,6 +4189,14 @@ function App() {
                         />
                         <small>De 0 a 999. O número 00 fica reservado como provisório; números já atribuídos não podem ser repetidos.</small>
                       </label>
+                      <div className="pilot-profile-nationality-field">
+                        <NationalityPicker
+                          value={pilotProfileNationality}
+                          onChange={setPilotProfileNationality}
+                          label="MINHA NACIONALIDADE"
+                        />
+                        <small>Escolha sua nacionalidade para exibir a bandeira no seu perfil público e nos cards de pilotos.</small>
+                      </div>
                       <label>APELIDO / NOME DE EXIBIÇÃO
                         <input value={pilotProfileNickname} onChange={event => setPilotProfileNickname(event.target.value)} minLength={2} maxLength={24} placeholder="Como quer ser conhecido no campeonato?" />
                         <small>Opcional · de 2 a 24 caracteres</small>
