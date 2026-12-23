@@ -1,38 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1648" height="924" viewBox="0 0 1648 924" role="img" aria-labelledby="title desc"><title id="title">Brasília Kart — Guia do Circuito · Fórmula CLT 2027</title><desc id="desc">Traçado baseado na referência visual fornecida pela organização, com setores coloridos e numeração indicativa.</desc><defs>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+<svg xmlns="http://www.w3.org/2000/svg" width="1648" height="941" viewBox="0 0 1648 941" role="img" aria-labelledby="title desc">
+<title id="title">Brasília Kart — Guia do Circuito · Fórmula CLT 2027</title>
+<desc id="desc">Mapa técnico vetorial do circuito Brasília Kart, no padrão visual oficial da Fórmula CLT 2027. O traçado foi mantido a partir do arquivo de circuito existente.</desc>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
 <style>
-.brand{font:900 30px Arial,sans-serif;font-style:italic;fill:#111820}.brandRed{fill:#ed1c2e}
-.small{font:800 17px Arial,sans-serif;letter-spacing:1.5px;fill:#151b22}
-.head{font:900 54px Arial,sans-serif;font-style:italic;fill:#111820}
-.sub{font:500 25px Arial,sans-serif;fill:#252b32}
+.brand{font:900 31px Arial,sans-serif;font-style:italic;fill:#101820}.red{fill:#ed1c2e}
+.head{font:900 56px Arial,sans-serif;font-style:italic;fill:#101820}
+.sub{font:italic 25px Arial,sans-serif;fill:#252b32}
 .meta{font:900 21px Arial,sans-serif;font-style:italic;fill:#fff}
+.num{font:900 19px Arial,sans-serif;fill:#111820;text-anchor:middle;dominant-baseline:central}
 .legend{font:900 18px Arial,sans-serif;font-style:italic;fill:#111820}
-.num{font:900 18px Arial,sans-serif;fill:#111820;text-anchor:middle;dominant-baseline:central}
 </style></defs>
-<rect width="1648" height="924" fill="#fff"/>
+<rect width="1648" height="941" fill="#fff"/>
 <path d="M0 100H370L430 38H1348" fill="none" stroke="#ed1c2e" stroke-width="4"/>
-<text x="58" y="50" class="brand">FÓRMULA <tspan class="brandRed">CLT</tspan></text>
-<text x="136" y="78" class="small">2 0 2 7</text>
-<text x="1380" y="47" class="small">GUIA DO CIRCUITO <tspan class="brandRed">//</tspan></text>
+<text x="58" y="50" class="brand">FÓRMULA <tspan class="red">CLT</tspan></text><text x="136" y="78" font-family="Arial" font-size="20" font-weight="900" letter-spacing="10" fill="#111820">2027</text>
+<text x="1380" y="47" font-family="Arial" font-size="23" font-weight="900" font-style="italic" fill="#111820">GUIA DO CIRCUITO <tspan class="red">//</tspan></text>
 <path d="M58 142H70L48 235H36Z" fill="#ed1c2e"/>
-<text x="86" y="190" class="head">Brasília Kart</text>
-<text x="87" y="230" class="sub">🇧🇷  Brasília – DF, Brasil</text>
-<g transform="translate(975 160)"><rect width="290" height="44" rx="10" fill="#111820" stroke="#ed1c2e" stroke-width="3"/><text x="145" y="29" class="meta" text-anchor="middle">LARGADA / CHEGADA</text></g>
-<path d="M35 834H860L920 905H1570" fill="none" stroke="#ed1c2e" stroke-width="4"/>
-<g transform="translate(30 835)"><path d="M32 0H900L860 82H0Z" fill="#111820" stroke="#ed1c2e" stroke-width="5"/>
-<text x="65" y="34" fill="#fff" font-family="Arial" font-size="15" font-weight="800">EXTENSÃO</text><text x="65" y="66" fill="#fff" font-family="Arial" font-size="27" font-weight="900">1,050 km</text>
-<path d="M330 17L310 65" stroke="#68717b" stroke-width="2"/>
-<text x="365" y="34" fill="#fff" font-family="Arial" font-size="15" font-weight="800">CURVAS</text><text x="365" y="66" fill="#fff" font-family="Arial" font-size="27" font-weight="900">14</text>
-<path d="M550 17L530 65" stroke="#68717b" stroke-width="2"/>
-<text x="590" y="34" fill="#fff" font-family="Arial" font-size="15" font-weight="800">SENTIDO</text><text x="590" y="66" fill="#fff" font-family="Arial" font-size="27" font-weight="900">Horário</text></g>
+<text x="86" y="190" class="head">Brasília Kart</text><text x="87" y="230" class="sub">🇧🇷  Brasília – DF, Brasil</text>
+<g transform="translate(550 157)"><rect width="290" height="44" rx="10" fill="#111820" stroke="#ed1c2e" stroke-width="3"/><text x="145" y="29" class="meta" text-anchor="middle">LARGADA / CHEGADA</text></g>
+<g transform="translate(120 205) scale(.83)">
+<path d="M240 454 C220 414 244 382 300 368 L675 290 L1235 132 C1278 119 1302 135 1318 179 L1516 626 C1537 676 1512 720 1452 724 L916 724 C862 724 839 694 846 656 C852 619 882 601 933 601 L1280 601 C1336 601 1368 566 1355 516 L1290 292 C1276 243 1245 230 1198 242 L830 333 C784 344 760 377 773 414 C785 450 817 464 857 453 L1105 382 C1164 365 1205 398 1217 446 C1233 509 1194 548 1134 548 L583 548 C532 548 504 527 489 489 C473 449 448 431 411 439 C373 447 366 493 319 510 C279 524 250 500 240 454 Z" fill="none" stroke="#111820" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" opacity=".22" transform="translate(0 6)" filter="url(#shadow)"/>
+<path id="track" d="M240 454 C220 414 244 382 300 368 L675 290 L1235 132 C1278 119 1302 135 1318 179 L1516 626 C1537 676 1512 720 1452 724 L916 724 C862 724 839 694 846 656 C852 619 882 601 933 601 L1280 601 C1336 601 1368 566 1355 516 L1290 292 C1276 243 1245 230 1198 242 L830 333 C784 344 760 377 773 414 C785 450 817 464 857 453 L1105 382 C1164 365 1205 398 1217 446 C1233 509 1194 548 1134 548 L583 548 C532 548 504 527 489 489 C473 449 448 431 411 439 C373 447 366 493 319 510 C279 524 250 500 240 454 Z" fill="none" stroke="#111820" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#track" stroke="#b8b8b8" stroke-width="52" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#track" stroke="#ed1c2e" stroke-width="14" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000"/>
+<use href="#track" stroke="#ffd400" stroke-width="14" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000" stroke-dashoffset="-333"/>
+<use href="#track" stroke="#1599e8" stroke-width="14" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000" stroke-dashoffset="-666"/>
+</g>
+<path d="M680 278L680 310" stroke="#ed1c2e" stroke-width="3"/>
+<g transform="translate(680 292)"><rect x="-17" y="-17" width="34" height="34" fill="#fff" stroke="#111820" stroke-width="2"/><path d="M-17 -17H0V-8H-17ZM0 0H17V9H0ZM-17 17H0V8H-17Z M0 -17H17V-8H0Z" fill="#111820"/></g>
+<g transform="translate(216 412)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">1</text></g><g transform="translate(268 554)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">2</text></g><g transform="translate(556 493)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">3</text></g><g transform="translate(750 368)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">4</text></g><g transform="translate(985 357)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">5</text></g><g transform="translate(1244 414)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">6</text></g><g transform="translate(1327 108)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">7</text></g><g transform="translate(1441 320)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">8</text></g><g transform="translate(1545 550)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">9</text></g><g transform="translate(812 664)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">10</text></g><g transform="translate(927 595)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">11</text></g><g transform="translate(1139 499)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">12</text></g><g transform="translate(1395 530)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">13</text></g><g transform="translate(1529 745)"><circle r="21" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">14</text></g>
+<path d="M35 834H860L920 910H1570" fill="none" stroke="#ed1c2e" stroke-width="4"/>
+<g transform="translate(30 836)"><path d="M32 0H900L860 78H0Z" fill="#111820" stroke="#ed1c2e" stroke-width="5"/>
+<text x="65" y="32" fill="#fff" font-family="Arial" font-size="15" font-weight="800">EXTENSÃO</text><text x="65" y="64" fill="#fff" font-family="Arial" font-size="27" font-weight="900">1,050 km</text>
+<path d="M330 15L310 62" stroke="#68717b" stroke-width="2"/><text x="365" y="32" fill="#fff" font-family="Arial" font-size="15" font-weight="800">CURVAS</text><text x="365" y="64" fill="#fff" font-family="Arial" font-size="27" font-weight="900">14</text>
+<path d="M550 15L530 62" stroke="#68717b" stroke-width="2"/><text x="590" y="32" fill="#fff" font-family="Arial" font-size="15" font-weight="800">SENTIDO</text><text x="590" y="64" fill="#fff" font-family="Arial" font-size="27" font-weight="900">Horário</text></g>
 <g transform="translate(1000 872)"><path d="M0 0H58" stroke="#ed1c2e" stroke-width="10" stroke-linecap="round"/><text x="75" y="7" class="legend">SETOR 1</text><path d="M220 0H278" stroke="#ffd400" stroke-width="10" stroke-linecap="round"/><text x="295" y="7" class="legend">SETOR 2</text><path d="M440 0H498" stroke="#1599e8" stroke-width="10" stroke-linecap="round"/><text x="515" y="7" class="legend">SETOR 3</text></g>
-<g>
-<path d="M240 454 C220 414 244 382 300 368 L675 290 L1235 132 C1278 119 1302 135 1318 179 L1516 626 C1537 676 1512 720 1452 724 L916 724 C862 724 839 694 846 656 C852 619 882 601 933 601 L1280 601 C1336 601 1368 566 1355 516 L1290 292 C1276 243 1245 230 1198 242 L830 333 C784 344 760 377 773 414 C785 450 817 464 857 453 L1105 382 C1164 365 1205 398 1217 446 C1233 509 1194 548 1134 548 L583 548 C532 548 504 527 489 489 C473 449 448 431 411 439 C373 447 366 493 319 510 C279 524 250 500 240 454 Z" fill="none" stroke="#111820" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 7)" opacity=".22" filter="url(#shadow)"/>
-<path id="track" d="M240 454 C220 414 244 382 300 368 L675 290 L1235 132 C1278 119 1302 135 1318 179 L1516 626 C1537 676 1512 720 1452 724 L916 724 C862 724 839 694 846 656 C852 619 882 601 933 601 L1280 601 C1336 601 1368 566 1355 516 L1290 292 C1276 243 1245 230 1198 242 L830 333 C784 344 760 377 773 414 C785 450 817 464 857 453 L1105 382 C1164 365 1205 398 1217 446 C1233 509 1194 548 1134 548 L583 548 C532 548 504 527 489 489 C473 449 448 431 411 439 C373 447 366 493 319 510 C279 524 250 500 240 454 Z" fill="none" stroke="#111820" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#track" stroke="#f7f7f7" stroke-width="52" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<use href="#track" stroke="#ed1c2e" stroke-width="15" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000"/>
-<use href="#track" stroke="#ffd400" stroke-width="15" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000" stroke-dashoffset="-333"/>
-<use href="#track" stroke="#1599e8" stroke-width="15" fill="none" stroke-linecap="round" pathLength="1000" stroke-dasharray="330 1000" stroke-dashoffset="-666"/>
-<g transform="translate(680 291) rotate(-13)"><rect x="-17" y="-20" width="34" height="40" fill="#fff"/><path d="M-17 -20H0V-10H-17ZM0 0H17V10H0ZM-17 20H0V10H-17Z M0 -20H17V-10H0Z" fill="#111820"/></g>
-<g><g transform="translate(216 412)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">1</text></g><g transform="translate(268 554)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">2</text></g><g transform="translate(556 493)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">3</text></g><g transform="translate(750 368)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">4</text></g><g transform="translate(985 357)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">5</text></g><g transform="translate(1244 414)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">7</text></g><g transform="translate(1327 108)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">8</text></g><g transform="translate(1441 320)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">9</text></g><g transform="translate(1545 550)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">10</text></g><g transform="translate(812 664)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">11</text></g><g transform="translate(927 595)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">11</text></g><g transform="translate(1139 499)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">12</text></g><g transform="translate(1395 530)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">13</text></g><g transform="translate(1331 675)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">13</text></g><g transform="translate(1529 745)"><circle r="22" fill="#fff" stroke="#111820" stroke-width="3"/><text y="1" class="num">14</text></g></g>
-</g></svg>
+</svg>
