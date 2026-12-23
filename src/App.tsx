@@ -2394,7 +2394,7 @@ function App() {
                       preload="metadata"
                       aria-label="Vídeo bem-humorado de uma corrida de kart da Fórmula CLT"
                     >
-                      <source src={import.meta.env.BASE_URL + 'grid-kart-loop.mp4'} type="video/mp4" />
+                      <source src={import.meta.env.BASE_URL + 'grid-kart-loop-web.mp4'} type="video/mp4" />
                     </video>
                     <div className="hero-video-badge"><span /> KARTS EM AÇÃO</div>
                     <div className="hero-video-caption"><strong>TÁ TRANQUILO! 😎</strong><small>FÓRMULA CLT · KART RACING</small></div>
