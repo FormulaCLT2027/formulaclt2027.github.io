@@ -279,6 +279,28 @@ function formatFanCommentDate(value: string) {
   })
 }
 
+function isRoundDatePast(value?: string | null) {
+  if (!value) return false
+  const endOfDay = new Date(value + 'T23:59:59')
+  return Number.isFinite(endOfDay.getTime()) && endOfDay.getTime() < Date.now()
+}
+
+function formatRoundDate(value?: string | null) {
+  if (!value) return 'DATA A DEFINIR'
+  return new Date(value + 'T00:00:00').toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).replace('.', '').toUpperCase()
+}
+
+function getRoundStatusLabel(status: Round['status']) {
+  if (status === 'completed') return 'CONCLUÍDA'
+  if (status === 'postponed') return 'ADIADA'
+  return 'A DEFINIR'
+}
+
+
 
 const COUNTRY_CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ')
 const CountryDisplayNames = (Intl as unknown as {
@@ -833,7 +855,9 @@ function App() {
     [drivers],
   )
   const standingsAreActive = sortedDrivers.some(driver => driver.points > 0 || driver.wins > 0)
-  const nextRound = rounds.find(round => round.status === 'upcoming') || rounds.find(round => round.status !== 'completed')
+  const nextRound = rounds.find(round => round.status === 'upcoming' && !isRoundDatePast(round.race_date))
+    || rounds.find(round => round.status !== 'completed' && !isRoundDatePast(round.race_date))
+    || rounds.find(round => round.status === 'upcoming')
   const selectedCircuitRound = rounds.find(round => round.id === selectedCircuitRoundId) || rounds[0] || null
   const selectedCircuitAnnotation = circuitAnnotations.find(item => item.id === activeCircuitAnnotationId) || null
   const activePilotProfile = drivers.find(driver => driver.id === circuitDriverId) || null
@@ -2771,7 +2795,7 @@ function App() {
                   <div className="race-bottom"><span><CalendarDays size={15} /> {nextRound?.race_date ? 'DATA CONFIRMADA' : 'DATA A DEFINIR'}</span><button onClick={() => navigate('calendar')}>CALENDÁRIO <ArrowUpRight size={14} /></button></div>
                 </article>
               </section>
-              <section className="panel calendar-panel"><div className="panel-header"><div><div className="section-kicker">ROAD TO THE TITLE</div><h3>CALENDÁRIO <span>2027</span></h3></div><button className="view-all" onClick={() => navigate('calendar')}>TODAS AS ETAPAS <ArrowUpRight size={15} /></button></div><div className="rounds-grid">{rounds.slice(0, 6).map(round => <div className={'round-card ' + (round.status === 'upcoming' && round.round_number === nextRound?.round_number ? 'round-next' : '')} key={round.id}><div className="round-top"><span>ETAPA {String(round.round_number).padStart(2, '0')}</span>{round.round_number === nextRound?.round_number && <span className="round-dot" />}</div><strong>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</strong><div className="round-bottom"><span>{round.venue || 'LOCAL A DEFINIR'}</span><span>{String(round.round_number).padStart(2, '0')} / 12</span></div></div>)}</div></section>
+              <section className="panel calendar-panel"><div className="panel-header"><div><div className="section-kicker">ROAD TO THE TITLE</div><h3>CALENDÁRIO <span>2027</span></h3></div><button className="view-all" onClick={() => navigate('calendar')}>TODAS AS ETAPAS <ArrowUpRight size={15} /></button></div><div className="rounds-grid">{rounds.slice(0, 6).map(round => <div className={'round-card ' + (round.status === 'upcoming' && round.round_number === nextRound?.round_number ? 'round-next' : '')} key={round.id}><div className="round-top"><span>ETAPA {String(round.round_number).padStart(2, '0')}</span>{round.round_number === nextRound?.round_number ? <span className="round-dot" /> : <span className="round-home-status">{getRoundStatusLabel(round.status)}</span>}</div><strong>{(round.venue || '').trim() || round.title}</strong><div className="round-bottom"><span>{isRoundDatePast(round.race_date) ? 'DATA A REVISAR' : formatRoundDate(round.race_date)}</span><span>{String(round.round_number).padStart(2, '0')} / 12</span></div></div>)}</div></section>
             </>
           )}
 
@@ -4299,7 +4323,88 @@ function App() {
               </div>
 
               {calendarTab === 'calendar' ? (
-                <section className="round-list">{rounds.map(round => <article className="panel round-row" key={round.id}><div className="round-index"><span>ETAPA</span><strong>{String(round.round_number).padStart(2, '0')}</strong></div><div className="round-main"><div className="round-heading"><h3>{round.title}</h3><span className={'status-pill ' + (round.status === 'completed' ? 'status-done' : round.status === 'postponed' ? 'status-delayed' : 'status-active')}>{round.status === 'completed' ? 'CONCLUÍDA' : round.status === 'postponed' ? 'ADIADA' : 'A DEFINIR'}</span></div>{isAdmin ? <div className="round-edit"><label>Data<input type="date" value={round.race_date || ''} onChange={event => updateLocalRound(round.id, 'race_date', event.target.value)} /></label><label>Local<input value={round.venue || ''} onChange={event => updateLocalRound(round.id, 'venue', event.target.value)} placeholder="Kartódromo / cidade" /></label><label>Situação<select value={round.status} onChange={event => updateLocalRound(round.id, 'status', event.target.value)}><option value="upcoming">A definir / próxima</option><option value="completed">Concluída</option><option value="postponed">Adiada</option></select></label><button className="save-round" onClick={() => saveRound(round)}><Check size={14} /> SALVAR</button></div> : <div className="round-details"><span><CalendarDays size={14} /> {round.race_date ? new Date(round.race_date + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data a definir'}</span><span><Flag size={14} /> {round.venue || 'Local a definir'}</span></div>}</div></article>)}</section>
+                <section className="clt-calendar-board">
+                  <div className="clt-calendar-board-heading">
+                    <div>
+                      <div className="section-kicker">TEMPORADA 2027 · RACE CALENDAR</div>
+                      <h2>O CAMINHO <span>ATÉ A BANDEIRADA.</span></h2>
+                      <p>As etapas ganham seus locais e datas conforme a organização confirmar o calendário oficial.</p>
+                    </div>
+                    <div className="clt-calendar-board-count">
+                      <strong>{rounds.length.toString().padStart(2, '0')}</strong>
+                      <span>ETAPAS</span>
+                    </div>
+                  </div>
+                  <div className="clt-calendar-grid">
+                    {rounds.map(round => {
+                      const isNextRound = round.id === nextRound?.id
+                      const dateNeedsReview = isRoundDatePast(round.race_date) && round.status !== 'completed'
+                      const venue = (round.venue || '').trim()
+                      const statusLabel = dateNeedsReview ? 'DATA A REVISAR' : getRoundStatusLabel(round.status)
+                      const trackHasImage = Boolean(round.circuit_image_url)
+                      return (
+                        <article
+                          className={'clt-calendar-card' + (isNextRound ? ' is-next' : '') + (round.status === 'completed' ? ' is-completed' : '') + (round.status === 'postponed' ? ' is-postponed' : '')}
+                          key={round.id}
+                        >
+                          <div className="clt-calendar-card-top">
+                            <span>{String(round.round_number).padStart(2, '0')} <i>/ 12</i></span>
+                            {isNextRound ? (
+                              <b className="clt-calendar-next-badge"><span /> PRÓXIMA ETAPA</b>
+                            ) : (
+                              <b className="clt-calendar-status">{statusLabel}</b>
+                            )}
+                          </div>
+                          <div className="clt-calendar-card-title">
+                            <div className="clt-calendar-round-symbol"><Flag size={17} /></div>
+                            <div>
+                              <h3>{venue || round.title}</h3>
+                              <p>{round.title.toLocaleUpperCase('pt-BR')} · FÓRMULA CLT 2027</p>
+                            </div>
+                          </div>
+                          <div className="clt-calendar-card-art">
+                            {trackHasImage ? (
+                              <img src={round.circuit_image_url || ''} alt={'Mapa do circuito da etapa ' + round.round_number} loading="lazy" />
+                            ) : (
+                              <div className="clt-calendar-track-placeholder">
+                                <Route size={31} />
+                                <span>TRAÇADO EM BREVE</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="clt-calendar-card-bottom">
+                            <div className="clt-calendar-date-block">
+                              <span>{dateNeedsReview ? 'REVISAR DATA' : 'DATA DA ETAPA'}</span>
+                              <strong>{round.race_date ? formatRoundDate(round.race_date) : 'A DEFINIR'}</strong>
+                              {dateNeedsReview && <small>Esta data está no passado.</small>}
+                            </div>
+                            <button
+                              type="button"
+                              className="clt-calendar-track-link"
+                              onClick={() => {
+                                setSelectedCircuitRoundId(round.id)
+                                setCalendarTab('circuit')
+                              }}
+                            >
+                              VER CIRCUITO <ArrowUpRight size={14} />
+                            </button>
+                          </div>
+                          {isAdmin && (
+                            <div className="clt-calendar-admin-editor">
+                              <div className="clt-calendar-admin-heading"><Shield size={13} /> EDIÇÃO DA ORGANIZAÇÃO</div>
+                              <div className="round-edit">
+                                <label>DATA<input type="date" value={round.race_date || ''} onChange={event => updateLocalRound(round.id, 'race_date', event.target.value)} /></label>
+                                <label>LOCAL<input value={round.venue || ''} onChange={event => updateLocalRound(round.id, 'venue', event.target.value)} placeholder="Kartódromo / cidade" /></label>
+                                <label>SITUAÇÃO<select value={round.status} onChange={event => updateLocalRound(round.id, 'status', event.target.value)}><option value="upcoming">A definir / próxima</option><option value="completed">Concluída</option><option value="postponed">Adiada</option></select></label>
+                                <button className="save-round" onClick={() => saveRound(round)}><Check size={14} /> SALVAR ETAPA</button>
+                              </div>
+                            </div>
+                          )}
+                        </article>
+                      )
+                    })}
+                  </div>
+                </section>
               ) : (
                 <section className="circuit-explorer">
                   <div className="panel circuit-toolbar">
@@ -4325,13 +4430,29 @@ function App() {
                     )}
                   </div>
 
+                  {selectedCircuitRound && (
+                    <section className="clt-track-hud">
+                      <div className="clt-track-hud-main">
+                        <div className="clt-track-hud-eyebrow"><span /> CIRCUIT CONTROL · ETAPA {String(selectedCircuitRound.round_number).padStart(2, '0')}</div>
+                        <h2>{(selectedCircuitRound.venue || '').trim() || 'KARTÓDROMO A DEFINIR'}</h2>
+                        <p>{selectedCircuitRound.title} · TEMPORADA 2027</p>
+                        <div className="clt-track-hud-date"><CalendarDays size={14} /> {selectedCircuitRound.race_date ? formatRoundDate(selectedCircuitRound.race_date) : 'DATA A DEFINIR'}</div>
+                      </div>
+                      <div className="clt-track-hud-stats">
+                        <article><span>MARCAÇÕES</span><strong>{circuitAnnotations.length.toString().padStart(2, '0')}</strong><small>REGISTROS DA PISTA</small></article>
+                        <article><span>TRAÇADO</span><strong>{(selectedCircuitRound.circuit_path || []).length > 1 ? 'OK' : '—'}</strong><small>{(selectedCircuitRound.circuit_path || []).length > 1 ? 'PERCURSO MAPEADO' : 'AGUARDANDO MAPA'}</small></article>
+                        <article><span>STATUS</span><strong>{selectedCircuitRound.status === 'completed' ? 'FINAL' : selectedCircuitRound.status === 'postponed' ? 'ADIADA' : 'ABERTA'}</strong><small>{selectedCircuitRound.status === 'completed' ? 'ETAPA CONCLUÍDA' : selectedCircuitRound.status === 'postponed' ? 'NOVA DATA PENDENTE' : 'CALENDÁRIO PROVISÓRIO'}</small></article>
+                      </div>
+                    </section>
+                  )}
+
                   {selectedCircuitRound?.circuit_image_url ? (
                     <div className="circuit-layout-grid">
                       <div className="panel circuit-map-panel">
                         <div className="panel-header circuit-map-header">
                           <div>
-                            <div className="section-kicker">INTERACTIVE TRACK MAP</div>
-                            <h3>MAPA DO CIRCUITO <span>· ETAPA {String(selectedCircuitRound.round_number).padStart(2, '0')}</span></h3>
+                            <div className="section-kicker">TRACK LAYOUT · INTERACTIVE MAP</div>
+                            <h3>{(selectedCircuitRound.venue || '').trim() || 'MAPA DO CIRCUITO'} <span>· ETAPA {String(selectedCircuitRound.round_number).padStart(2, '0')}</span></h3>
                           </div>
                           <span className="circuit-live-indicator"><span /> COMPARTILHADO</span>
                         </div>
@@ -4342,6 +4463,10 @@ function App() {
                           role={isDrawingCircuitPath || circuitPilotVerified ? 'application' : 'img'}
                           aria-label={circuitPilotVerified ? 'Mapa interativo do circuito. Clique para adicionar uma marcação.' : 'Mapa do circuito em modo de visualização pública.'}
                         >
+                          <div className="clt-circuit-canvas-label">
+                            <span>FÓRMULA CLT · TRACK DATA</span>
+                            <b>{isDrawingCircuitPath ? 'MODO DE DESENHO ATIVO' : circuitPilotVerified ? 'PILOTO CONECTADO · TOQUE PARA MARCAR' : 'MAPA PÚBLICO · SOMENTE VISUALIZAÇÃO'}</b>
+                          </div>
                           <img
                             src={selectedCircuitRound.circuit_image_url}
                             alt={'Mapa do circuito da etapa ' + selectedCircuitRound.round_number}
@@ -4581,9 +4706,9 @@ function App() {
                   ) : (
                     <section className="panel circuit-empty-state">
                       <div className="circuit-empty-icon"><Route size={36} /></div>
-                      <div className="section-kicker">TRACK MAP NOT AVAILABLE</div>
-                      <h3>MAPA AINDA NÃO PUBLICADO</h3>
-                      <p>O mapa deste kartódromo aparecerá aqui quando a organização adicionar a imagem da pista.</p>
+                      <div className="section-kicker">CIRCUIT DATA · EM CONFIGURAÇÃO</div>
+                      <h3>O TRAÇADO ESTÁ A CAMINHO.</h3>
+                      <p>Assim que a organização publicar a imagem deste kartódromo, o mapa interativo e as marcações dos pilotos ficarão disponíveis aqui.</p>
                       {isAdmin ? (
                         <label className="circuit-upload-label circuit-empty-upload">
                           <input
