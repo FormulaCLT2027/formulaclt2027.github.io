@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'formula-clt-2027';
-const SHELL_CACHE = CACHE_PREFIX + '-shell-v1';
-const ASSET_CACHE = CACHE_PREFIX + '-assets-v1';
+const SHELL_CACHE = CACHE_PREFIX + '-shell-v2';
+const ASSET_CACHE = CACHE_PREFIX + '-assets-v2';
 const APP_BASE = new URL('./', self.location).pathname;
 const APP_SHELL = [
   APP_BASE,

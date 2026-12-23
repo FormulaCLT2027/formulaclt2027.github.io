@@ -317,9 +317,9 @@ function NationalityPicker({
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const selected = getNationalityInfo(value)
-  const normalizedSearch = search.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR')
+  const normalizedSearch = search.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR')
   const filteredCountries = NATIONALITY_OPTIONS.filter(country => {
-    const haystack = (country.name + ' ' + country.code).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR')
+    const haystack = (country.name + ' ' + country.code).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR')
     return haystack.includes(normalizedSearch)
   })
 
