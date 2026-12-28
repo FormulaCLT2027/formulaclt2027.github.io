@@ -3305,21 +3305,38 @@ function App() {
             <>
               <PageHeading kicker="HEAD TO HEAD" title="DUELO DE PILOTOS" description="Compare o desempenho dos pilotos com base nos relatórios oficiais importados pela organização." />
               <section className="panel duel-selector-panel">
-                <div className="duel-selector">
-                  <label>
-                    <span>PRIMEIRO PILOTO</span>
-                    <select value={duelDriverA?.id || ''} onChange={event => setDuelDriverAId(event.target.value)}>
-                      {sortedDrivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}
-                    </select>
-                  </label>
-                  <div className="duel-vs">VS</div>
-                  <label>
-                    <span>SEGUNDO PILOTO</span>
-                    <select value={duelDriverB?.id || ''} onChange={event => setDuelDriverBId(event.target.value)}>
-                      {sortedDrivers.filter(driver => driver.id !== duelDriverA?.id).map(driver => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}
-                    </select>
-                  </label>
+                <div className="panel-header">
+                  <div><div className="section-kicker">ESCOLHA SEU CONFRONTO</div><h3>SELECIONE DOIS <span>PILOTOS DO GRID</span></h3></div>
+                  <span className="duel-grid-count">{drivers.length} PILOTOS</span>
                 </div>
+                <div className="duel-selected-slots">
+                  <div className="duel-selected-slot"><span>PILOTO 01</span><strong>{duelDriverA?.nickname || duelDriverA?.full_name || 'Selecione na tabela'}</strong></div>
+                  <b>VS</b>
+                  <div className="duel-selected-slot"><span>PILOTO 02</span><strong>{duelDriverB?.nickname || duelDriverB?.full_name || 'Selecione na tabela'}</strong></div>
+                </div>
+                <div className="table-wrap duel-roster-wrap">
+                  <table className="duel-roster-table">
+                    <thead><tr><th>KART</th><th>PILOTO</th><th>ESCUDERIA</th><th>SELECIONAR COMO</th></tr></thead>
+                    <tbody>
+                      {sortedDrivers.map(driver => {
+                        const team = teams.find(item => item.id === driver.team_id)
+                        const isA = duelDriverA?.id === driver.id
+                        const isB = duelDriverB?.id === driver.id
+                        return <tr key={driver.id} className={isA || isB ? 'duel-roster-selected' : ''}>
+                          <td className="number-cell">#{driver.kart_number}</td>
+                          <td><div className="duel-roster-driver">{driver.photo_url ? <img src={driver.photo_url} alt="" /> : <span className="duel-roster-avatar"><UserRound size={14} /></span>}<strong>{driver.nickname || driver.full_name}</strong></div></td>
+                          <td className="muted-cell"><span className="duel-roster-team"><i style={{ background: team?.color || '#777' }} />{team?.name || 'A definir'}</span></td>
+                          <td><div className="duel-roster-actions">
+                            <button type="button" className={isA ? 'duel-pick-btn selected' : 'duel-pick-btn'} disabled={isB} onClick={() => setDuelDriverAId(driver.id)}>{isA ? 'PILOTO 01 ✓' : 'PILOTO 01'}</button>
+                            <button type="button" className={isB ? 'duel-pick-btn selected' : 'duel-pick-btn'} disabled={isA} onClick={() => setDuelDriverBId(driver.id)}>{isB ? 'PILOTO 02 ✓' : 'PILOTO 02'}</button>
+                          </div></td>
+                        </tr>
+                      })}
+                      {sortedDrivers.length === 0 && <tr><td colSpan={4} className="empty-cell">Nenhum piloto cadastrado no grid.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="duel-roster-hint"><Shield size={13} /> Escolha um piloto para cada lado. Você pode montar qualquer confronto entre os pilotos cadastrados.</p>
               </section>
               {duelDriverA && duelDriverB && duelStatsA && duelStatsB ? (
                 <>
