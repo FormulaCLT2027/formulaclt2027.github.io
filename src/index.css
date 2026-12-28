@@ -215,3 +215,30 @@
 /* Driver head-to-head */
 .duel-selector-panel{margin-bottom:14px}.duel-selector{display:grid;grid-template-columns:1fr 70px 1fr;align-items:end;gap:18px}.duel-selector label{display:grid;gap:8px;color:#999ca5;font-size:8px;letter-spacing:1.2px;font-weight:900}.duel-selector select{height:43px;background:#111216;border:1px solid #363941;border-radius:3px;color:#f4f4f5;padding:0 12px;font-size:11px;min-width:0}.duel-vs{height:43px;display:grid;place-items:center;font-family:'Barlow Condensed';font-size:22px;font-weight:900;color:#e85a64}.duel-driver-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px}.duel-driver-card{display:flex;align-items:center;gap:15px;min-width:0;padding:17px}.duel-driver-photo{width:72px;height:72px;flex:0 0 72px;border:2px solid #e52d3b;border-radius:50%;overflow:hidden;background:#252830;display:grid;place-items:center;color:#888}.duel-driver-photo img{width:100%;height:100%;object-fit:cover}.duel-driver-copy{min-width:0}.duel-driver-copy>span,.duel-driver-copy small{font-size:8px;letter-spacing:.8px;color:#999ca5}.duel-driver-copy h2{font-family:'Barlow Condensed';font-size:25px;line-height:1.05;margin:6px 0 3px;overflow-wrap:anywhere}.duel-driver-points{margin-left:auto;text-align:right;display:grid;gap:2px}.duel-driver-points strong{font-family:'Barlow Condensed';font-size:29px}.duel-driver-points span{font-size:8px;letter-spacing:1px;color:#999ca5}.duel-comparison-panel{padding:19px 22px}.duel-metric-row{display:grid;grid-template-columns:1fr minmax(140px,1.2fr) 1fr;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid #2b2d34}.duel-metric-row:last-of-type{border-bottom:0}.duel-metric-row strong{font-family:'Barlow Condensed';font-size:20px}.duel-metric-row strong:last-child{text-align:right}.duel-metric-row>span{text-align:center;color:#92959d;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.duel-metric-winner{color:#83c99d}.duel-data-note{display:flex;align-items:center;gap:8px;border-top:1px solid #30323a;padding-top:13px;margin-top:8px;color:#858891;font-size:9px;line-height:1.5}.duel-empty-state{min-height:180px;display:grid;place-items:center;align-content:center;gap:10px;text-align:center;color:#999ca5}.duel-empty-state strong{font-size:11px;color:#eee;letter-spacing:1px}.duel-empty-state span{font-size:10px}
 @media(max-width:760px){.duel-selector{grid-template-columns:1fr;gap:10px}.duel-vs{height:22px}.duel-driver-grid{grid-template-columns:1fr}.duel-driver-card{padding:13px}.duel-driver-photo{width:58px;height:58px;flex-basis:58px}.duel-driver-copy h2{font-size:21px}.duel-metric-row{grid-template-columns:.8fr 1.2fr .8fr;gap:5px}.duel-metric-row strong{font-size:17px}.duel-metric-row>span{font-size:8px}}
+
+
+/* Select any two drivers from the complete grid */
+.duel-grid-count{font-size:9px;font-weight:900;letter-spacing:1px;color:#e98b91;border:1px solid #633840;padding:7px 9px;white-space:nowrap}
+.duel-selected-slots{display:grid;grid-template-columns:1fr 48px 1fr;gap:12px;align-items:center;margin:8px 0 17px}
+.duel-selected-slot{min-width:0;padding:12px 14px;background:#111318;border:1px solid #393b43;border-left:3px solid #e52d3b;display:grid;gap:5px}
+.duel-selected-slot:last-child{border-left:0;border-right:3px solid #e52d3b;text-align:right}
+.duel-selected-slot span{font-size:8px;color:#888b94;font-weight:900;letter-spacing:1.2px}
+.duel-selected-slot strong{font-family:'Barlow Condensed';font-size:20px;overflow-wrap:anywhere}
+.duel-selected-slots>b{text-align:center;color:#e65b65;font-family:'Barlow Condensed';font-size:20px}
+.duel-roster-wrap{max-height:440px;overflow:auto}
+.duel-roster-table{min-width:620px}
+.duel-roster-table th{position:sticky;top:0;background:#181a1f;z-index:1}
+.duel-roster-table td{padding:9px 8px}
+.duel-roster-selected{background:rgba(229,45,59,.075)}
+.duel-roster-driver{display:flex;align-items:center;gap:9px;min-width:0}
+.duel-roster-driver img,.duel-roster-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#292c34;display:grid;place-items:center;flex:0 0 30px;color:#aaa}
+.duel-roster-driver strong{font-size:10px;white-space:normal}
+.duel-roster-team{display:inline-flex;align-items:center;gap:7px}
+.duel-roster-team i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.duel-roster-actions{display:flex;gap:6px}
+.duel-pick-btn{border:1px solid #41434b;background:#202228;color:#c7c8cd;padding:7px 9px;font-size:8px;font-weight:900;letter-spacing:.6px;white-space:nowrap}
+.duel-pick-btn:hover:not(:disabled){border-color:#e0525d;color:#fff}
+.duel-pick-btn.selected{border-color:#4d8b62;background:#1e3025;color:#9ce0b2}
+.duel-pick-btn:disabled{opacity:.25;cursor:not-allowed}
+.duel-roster-hint{display:flex;align-items:center;gap:8px;border-top:1px solid #30323a;padding-top:12px;margin:13px 0 0;color:#858891;font-size:9px;line-height:1.5}
+@media(max-width:760px){.duel-selected-slots{grid-template-columns:1fr 28px 1fr;gap:6px}.duel-selected-slot{padding:10px 8px}.duel-selected-slot strong{font-size:16px}.duel-roster-actions{flex-direction:column}.duel-pick-btn{padding:7px 6px;font-size:7px}}
