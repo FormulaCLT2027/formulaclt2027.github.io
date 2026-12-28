@@ -4038,3 +4038,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .clt-track-hud-stats article > strong { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
   .rounds-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Navegação de confrontos integrada à área de pilotos e equipes */
+.people-main-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.people-main-tabs .tab { min-width: 0; }
+@media (max-width: 620px) {
+  .people-main-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .people-main-tabs .tab:last-child { grid-column: 1 / -1; }
+}
