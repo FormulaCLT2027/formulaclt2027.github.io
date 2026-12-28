@@ -79,6 +79,7 @@ type RaceResult = {
 }
 type RaceImportRow = ParsedLapTimeRow & { driverId: string }
 type RaceMetric = 'best_lap' | 'average_speed' | 'position'
+type DriverComparisonStats = { starts: number; wins: number; podiums: number; poles: number; fastestLaps: number; totalLaps: number; bestLap: number | null; averageSpeed: number | null; averageFinish: number | null }
 
 function formatLapTime(ms: number | null | undefined) {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—'
@@ -122,6 +123,31 @@ function normalizeDriverMatch(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
+function getDriverComparisonStats(driverId: string, sessions: RaceSession[], results: RaceResult[]): DriverComparisonStats {
+  const raceSessions = sessions.filter(session => session.session_kind === 'race')
+  const qualifyingSessions = sessions.filter(session => session.session_kind === 'qualifying')
+  const raceRows = results.filter(result => result.driver_id === driverId && raceSessions.some(session => session.id === result.session_id))
+  const qualifyingRows = results.filter(result => result.driver_id === driverId && qualifyingSessions.some(session => session.id === result.session_id))
+  const classified = raceRows.filter(result => result.is_classified && result.position > 0)
+  const speeds = raceRows.map(result => result.average_speed_kmh === null ? null : Number(result.average_speed_kmh)).filter((value): value is number => value !== null && Number.isFinite(value) && value > 0)
+  const bestLaps = raceRows.map(result => result.best_lap_ms).filter(value => value > 0)
+  const fastestLaps = raceRows.filter(result => {
+    const sessionTimes = results.filter(item => item.session_id === result.session_id && item.best_lap_ms > 0).map(item => item.best_lap_ms)
+    return sessionTimes.length > 0 && result.best_lap_ms === Math.min(...sessionTimes)
+  }).length
+  return {
+    starts: raceRows.length,
+    wins: classified.filter(result => result.position === 1).length,
+    podiums: classified.filter(result => result.position <= 3).length,
+    poles: qualifyingRows.filter(result => result.is_classified && result.position === 1).length,
+    fastestLaps,
+    totalLaps: raceRows.reduce((total, result) => total + Math.max(0, Number(result.laps_completed || 0)), 0),
+    bestLap: bestLaps.length ? Math.min(...bestLaps) : null,
+    averageSpeed: speeds.length ? speeds.reduce((sum, value) => sum + value, 0) / speeds.length : null,
+    averageFinish: classified.length ? classified.reduce((sum, result) => sum + result.position, 0) / classified.length : null,
+  }
+}
+
 const CIRCUIT_ANNOTATION_META: Record<CircuitAnnotationType, { label: string; symbol: string; color: string }> = {
   incident: { label: 'Batida / incidente', symbol: '!', color: '#f05252' },
   speed: { label: 'Pico de velocidade', symbol: '⚡', color: '#f4b942' },
@@ -160,7 +186,7 @@ const DEFAULT_ROUNDS: Round[] = Array.from({ length: 12 }, (_, index) => ({
   circuit_path: [],
 }))
 
-type Page = 'overview' | 'standings' | 'race-center' | 'people' | 'profile' | 'calendar' | 'fans' | 'gallery' | 'pilot' | 'season-setup'
+type Page = 'overview' | 'standings' | 'race-center' | 'duels' | 'people' | 'profile' | 'calendar' | 'fans' | 'gallery' | 'pilot' | 'season-setup'
 
 type SelectedProfile = { kind: 'driver' | 'team'; id: string }
 
@@ -420,6 +446,8 @@ function App() {
   const [calendarTab, setCalendarTab] = useState<'calendar' | 'circuit'>('calendar')
   const [selectedCircuitRoundId, setSelectedCircuitRoundId] = useState('')
   const [selectedRaceCenterRoundId, setSelectedRaceCenterRoundId] = useState('')
+  const [duelDriverAId, setDuelDriverAId] = useState('')
+  const [duelDriverBId, setDuelDriverBId] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<SelectedProfile | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [drivers, setDrivers] = useState<Driver[]>([])
@@ -895,6 +923,10 @@ function App() {
   const raceChartMax = raceChartValues.length ? Math.max(...raceChartValues) : 1
   const raceChartHasValues = raceChartValues.length > 0
   const selectedRaceCenterRound = rounds.find(round => round.id === selectedRaceCenterRoundId) || null
+  const duelDriverA = drivers.find(driver => driver.id === duelDriverAId) || sortedDrivers[0] || null
+  const duelDriverB = drivers.find(driver => driver.id === duelDriverBId) || sortedDrivers.find(driver => driver.id !== duelDriverA?.id) || null
+  const duelStatsA = duelDriverA ? getDriverComparisonStats(duelDriverA.id, raceSessions, raceResults) : null
+  const duelStatsB = duelDriverB ? getDriverComparisonStats(duelDriverB.id, raceSessions, raceResults) : null
   const selectedRaceCenterSessions = selectedRaceCenterRound
     ? raceChartSessions.filter(session => session.round_id === selectedRaceCenterRound.id)
     : []
@@ -2324,6 +2356,7 @@ function App() {
     { page: 'overview' as Page, label: 'Visão geral', icon: Gauge },
     { page: 'standings' as Page, label: 'Classificação', icon: Trophy },
     { page: 'race-center' as Page, label: 'Central de corridas', icon: Flag },
+    { page: 'duels' as Page, label: 'Duelo de pilotos', icon: ArrowLeftRight },
     { page: 'people' as Page, label: 'Pilotos & equipes', icon: Users },
     { page: 'pilot' as Page, label: 'Área do Piloto', icon: UserRound },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
@@ -3264,6 +3297,78 @@ function App() {
                     )}
                   </section>
                 </>
+              )}
+            </>
+          )}
+
+          {activePage === 'duels' && (
+            <>
+              <PageHeading kicker="HEAD TO HEAD" title="DUELO DE PILOTOS" description="Compare o desempenho dos pilotos com base nos relatórios oficiais importados pela organização." />
+              <section className="panel duel-selector-panel">
+                <div className="duel-selector">
+                  <label>
+                    <span>PRIMEIRO PILOTO</span>
+                    <select value={duelDriverA?.id || ''} onChange={event => setDuelDriverAId(event.target.value)}>
+                      {sortedDrivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}
+                    </select>
+                  </label>
+                  <div className="duel-vs">VS</div>
+                  <label>
+                    <span>SEGUNDO PILOTO</span>
+                    <select value={duelDriverB?.id || ''} onChange={event => setDuelDriverBId(event.target.value)}>
+                      {sortedDrivers.filter(driver => driver.id !== duelDriverA?.id).map(driver => <option key={driver.id} value={driver.id}>{driver.full_name}</option>)}
+                    </select>
+                  </label>
+                </div>
+              </section>
+              {duelDriverA && duelDriverB && duelStatsA && duelStatsB ? (
+                <>
+                  <section className="duel-driver-grid">
+                    {[{ driver: duelDriverA, stats: duelStatsA, side: 'a' }, { driver: duelDriverB, stats: duelStatsB, side: 'b' }].map(({ driver, stats, side }) => {
+                      const team = teams.find(item => item.id === driver.team_id)
+                      return <article className={'panel duel-driver-card duel-' + side} key={driver.id}>
+                        <div className="duel-driver-photo" style={{ borderColor: team?.color || '#e52d3b' }}>
+                          {driver.photo_url ? <img src={driver.photo_url} alt="" /> : <UserRound size={36} />}
+                        </div>
+                        <div className="duel-driver-copy">
+                          <span>{team?.name || 'EQUIPE A DEFINIR'} · KART #{driver.kart_number}</span>
+                          <h2>{driver.nickname || driver.full_name}</h2>
+                          <small>{driver.full_name}</small>
+                        </div>
+                        <div className="duel-driver-points"><strong>{driver.points}</strong><span>PONTOS</span></div>
+                      </article>
+                    })}
+                  </section>
+                  <section className="panel duel-comparison-panel">
+                    <div className="panel-header"><div><div className="section-kicker">COMPARAÇÃO DE DESEMPENHO</div><h3>OS NÚMEROS <span>DO CONFRONTO</span></h3></div><ArrowLeftRight size={19} /></div>
+                    {[
+                      { label: 'Vitórias em corrida', key: 'wins', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Pódios', key: 'podiums', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Poles', key: 'poles', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Voltas mais rápidas', key: 'fastestLaps', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Largadas em corrida', key: 'starts', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Voltas completadas', key: 'totalLaps', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Melhor volta', key: 'bestLap', format: (v: number | null) => v === null ? '—' : formatLapTime(v), better: 'low' },
+                      { label: 'Velocidade média', key: 'averageSpeed', format: (v: number | null) => v === null ? '—' : v.toFixed(1).replace('.', ',') + ' km/h', better: 'high' },
+                      { label: 'Posição média', key: 'averageFinish', format: (v: number | null) => v === null ? '—' : v.toFixed(1).replace('.', ','), better: 'low' },
+                    ].map(metric => {
+                      const valueA = duelStatsA[metric.key as keyof DriverComparisonStats] as number | null
+                      const valueB = duelStatsB[metric.key as keyof DriverComparisonStats] as number | null
+                      const validA = valueA !== null && Number.isFinite(valueA)
+                      const validB = valueB !== null && Number.isFinite(valueB)
+                      const aWins = validA && validB && valueA !== valueB && (metric.better === 'low' ? valueA < valueB : valueA > valueB)
+                      const bWins = validA && validB && valueA !== valueB && (metric.better === 'low' ? valueB < valueA : valueB > valueA)
+                      return <div className="duel-metric-row" key={metric.key}>
+                        <strong className={aWins ? 'duel-metric-winner' : ''}>{metric.format(valueA)}</strong>
+                        <span>{metric.label}</span>
+                        <strong className={bWins ? 'duel-metric-winner' : ''}>{metric.format(valueB)}</strong>
+                      </div>
+                    })}
+                    <div className="duel-data-note"><Shield size={13} /> Comparação calculada a partir dos relatórios LapTime importados. Métricas sem registros aparecem como traço.</div>
+                  </section>
+                </>
+              ) : (
+                <section className="panel duel-empty-state"><Users size={26} /><strong>GRID INSUFICIENTE PARA O DUELO</strong><span>Cadastre pelo menos dois pilotos para comparar o desempenho.</span></section>
               )}
             </>
           )}
