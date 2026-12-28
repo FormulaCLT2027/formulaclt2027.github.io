@@ -3342,12 +3342,12 @@ function App() {
                   <section className="panel duel-comparison-panel">
                     <div className="panel-header"><div><div className="section-kicker">COMPARAÇÃO DE DESEMPENHO</div><h3>OS NÚMEROS <span>DO CONFRONTO</span></h3></div><ArrowLeftRight size={19} /></div>
                     {[
-                      { label: 'Vitórias em corrida', key: 'wins', format: (v: number) => String(v), better: 'high' },
-                      { label: 'Pódios', key: 'podiums', format: (v: number) => String(v), better: 'high' },
-                      { label: 'Poles', key: 'poles', format: (v: number) => String(v), better: 'high' },
-                      { label: 'Voltas mais rápidas', key: 'fastestLaps', format: (v: number) => String(v), better: 'high' },
-                      { label: 'Largadas em corrida', key: 'starts', format: (v: number) => String(v), better: 'high' },
-                      { label: 'Voltas completadas', key: 'totalLaps', format: (v: number) => String(v), better: 'high' },
+                      { label: 'Vitórias em corrida', key: 'wins', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
+                      { label: 'Pódios', key: 'podiums', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
+                      { label: 'Poles', key: 'poles', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
+                      { label: 'Voltas mais rápidas', key: 'fastestLaps', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
+                      { label: 'Largadas em corrida', key: 'starts', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
+                      { label: 'Voltas completadas', key: 'totalLaps', format: (v: number | null) => v === null ? '—' : String(v), better: 'high' },
                       { label: 'Melhor volta', key: 'bestLap', format: (v: number | null) => v === null ? '—' : formatLapTime(v), better: 'low' },
                       { label: 'Velocidade média', key: 'averageSpeed', format: (v: number | null) => v === null ? '—' : v.toFixed(1).replace('.', ',') + ' km/h', better: 'high' },
                       { label: 'Posição média', key: 'averageFinish', format: (v: number | null) => v === null ? '—' : v.toFixed(1).replace('.', ','), better: 'low' },
