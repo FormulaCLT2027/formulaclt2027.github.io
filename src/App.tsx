@@ -442,7 +442,7 @@ function NationalityPicker({
 
 function App() {
   const [activePage, setActivePage] = useState<Page>('overview')
-  const [peopleTab, setPeopleTab] = useState<'drivers' | 'teams'>('drivers')
+  const [peopleTab, setPeopleTab] = useState<'drivers' | 'teams' | 'duels'>('drivers')
   const [calendarTab, setCalendarTab] = useState<'calendar' | 'circuit'>('calendar')
   const [selectedCircuitRoundId, setSelectedCircuitRoundId] = useState('')
   const [selectedRaceCenterRoundId, setSelectedRaceCenterRoundId] = useState('')
@@ -2356,7 +2356,6 @@ function App() {
     { page: 'overview' as Page, label: 'Visão geral', icon: Gauge },
     { page: 'standings' as Page, label: 'Classificação', icon: Trophy },
     { page: 'race-center' as Page, label: 'Central de corridas', icon: Flag },
-    { page: 'duels' as Page, label: 'Duelo de pilotos', icon: ArrowLeftRight },
     { page: 'people' as Page, label: 'Pilotos & equipes', icon: Users },
     { page: 'pilot' as Page, label: 'Área do Piloto', icon: UserRound },
     { page: 'calendar' as Page, label: 'Calendário', icon: CalendarDays },
@@ -2414,7 +2413,7 @@ function App() {
                   <div className="eyebrow"><span /> PORTAL OFICIAL · TEMPORADA 2027</div>
                   <h1>O GRID EM<br /><em>DESTAQUE.</em></h1>
                   <p>Notícias, comunicados, bastidores e tudo o que movimenta a temporada 2027 da Fórmula CLT.</p>
-                  <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button><button className="text-btn" onClick={() => navigate('race-center')}>CENTRAL DE CORRIDAS <span>↗</span></button></div>
+                  <div className="hero-actions"><button onClick={() => navigate('standings')} className="primary-btn">VER CLASSIFICAÇÃO <ArrowUpRight size={16} /></button><button className="text-btn" onClick={() => navigate('calendar')}>CALENDÁRIO <span>↗</span></button><button className="text-btn" onClick={() => navigate('race-center')}>CENTRAL DE CORRIDAS <span>↗</span></button><button className="text-btn" onClick={() => { setPeopleTab('duels'); navigate('people') }}>DUELO DE PILOTOS <ArrowLeftRight size={14} /></button></div>
                 </div>
                 <div className="hero-visual hero-video-visual">
                   <div className="hero-video-frame">
@@ -3301,7 +3300,7 @@ function App() {
             </>
           )}
 
-          {activePage === 'duels' && (
+          {activePage === 'people' && peopleTab === 'duels' && (
             <>
               <PageHeading kicker="HEAD TO HEAD" title="DUELO DE PILOTOS" description="Compare o desempenho dos pilotos com base nos relatórios oficiais importados pela organização." />
               <section className="panel duel-selector-panel">
@@ -3711,7 +3710,7 @@ function App() {
           {activePage === 'people' && (
             <>
               <PageHeading kicker="GRID DE LARGADA" title="PILOTOS & EQUIPES" description="Gerencie os participantes e as equipes inscritas no campeonato." />
-              <div className="tab-row"><button className={peopleTab === 'drivers' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('drivers')}> <Users size={15} /> PILOTOS ({drivers.length})</button><button className={peopleTab === 'teams' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('teams')}><Flag size={15} /> EQUIPES ({teams.length})</button></div>
+              <div className="tab-row people-main-tabs"><button className={peopleTab === 'drivers' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('drivers')}> <Users size={15} /> PILOTOS ({drivers.length})</button><button className={peopleTab === 'teams' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('teams')}><Flag size={15} /> EQUIPES ({teams.length})</button><button className={peopleTab === 'duels' ? 'tab active-tab' : 'tab'} onClick={() => setPeopleTab('duels')}><ArrowLeftRight size={15} /> CONFRONTO DE PILOTOS</button></div>
               {isAdmin && peopleTab === 'drivers' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>PILOTO</span></h3></div><Plus size={19} /></div><form className="inline-form" onSubmit={addDriver}><label>Nome do piloto<input value={driverName} onChange={event => setDriverName(event.target.value)} placeholder="Nome completo" required /></label><label>Número do kart<input value={kartNumber} onChange={event => setKartNumber(event.target.value)} placeholder="Ex.: 27" required /></label><label>Equipe<select value={driverTeam} onChange={event => setDriverTeam(event.target.value)}><option value="">Sem equipe</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
               {isAdmin && peopleTab === 'teams' && <section className="panel form-panel"><div className="panel-header"><div><div className="section-kicker">NOVO CADASTRO</div><h3>ADICIONAR <span>EQUIPE</span></h3></div><Plus size={19} /></div><form className="inline-form team-form" onSubmit={addTeam}><label>Nome da equipe<input value={teamName} onChange={event => setTeamName(event.target.value)} placeholder="Nome da equipe" required /></label><label>Cor de identificação<input className="color-input" type="color" value={teamColor} onChange={event => setTeamColor(event.target.value)} /></label><button className="primary-btn" disabled={saving}><Plus size={15} /> CADASTRAR</button></form></section>}
               {peopleTab === 'drivers' ? (
