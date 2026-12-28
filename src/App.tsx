@@ -3340,7 +3340,7 @@ function App() {
               {duelDriverA && duelDriverB && duelStatsA && duelStatsB ? (
                 <>
                   <section className="duel-driver-grid">
-                    {[{ driver: duelDriverA, stats: duelStatsA, side: 'a' }, { driver: duelDriverB, stats: duelStatsB, side: 'b' }].map(({ driver, stats, side }) => {
+                    {[{ driver: duelDriverA, stats: duelStatsA, side: 'a' }, { driver: duelDriverB, stats: duelStatsB, side: 'b' }].map(({ driver, side }) => {
                       const team = teams.find(item => item.id === driver.team_id)
                       return <article className={'panel duel-driver-card duel-' + side} key={driver.id}>
                         <div className="duel-driver-photo" style={{ borderColor: team?.color || '#e52d3b' }}>
