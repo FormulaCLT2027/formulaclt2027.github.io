@@ -2086,8 +2086,9 @@ function App() {
   async function uploadOwnPilotPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file || !supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
-      if (file) notify('Entre novamente com seu código individual para trocar a foto.')
+    if (!file || pilotPhotoUploading) return
+    if (!supabase || !circuitPilotVerified || !circuitDriverId || !circuitPilotCode) {
+      notify('Entre novamente com seu código individual para trocar a foto.')
       return
     }
 
@@ -2102,31 +2103,43 @@ function App() {
     }
 
     setPilotPhotoUploading(true)
-    const body = new FormData()
-    body.append('driverId', circuitDriverId)
-    body.append('accessCode', circuitPilotCode)
-    body.append('photo', file, file.name)
+    try {
+      const body = new FormData()
+      body.append('driverId', circuitDriverId)
+      body.append('accessCode', circuitPilotCode)
+      body.append('photo', file, file.name)
 
-    const { data, error } = await supabase.functions.invoke('pilot-profile-photo', { body })
-    if (error) {
-      let message = error.message || 'Não foi possível enviar sua foto.'
-      try {
-        const response = (error as { context?: Response }).context
-        if (response) {
-          const payload = await response.clone().json()
-          if (typeof payload.error === 'string') message = payload.error
+      const { data, error } = await supabase.functions.invoke('pilot-profile-photo', { body })
+      if (error) {
+        let message = error.message || 'Não foi possível enviar sua foto.'
+        try {
+          const response = (error as { context?: Response }).context
+          if (response) {
+            const payload = await response.clone().json()
+            if (typeof payload.error === 'string') message = payload.error
+          }
+        } catch {
+          // Keep the SDK error message when the response is not JSON.
         }
-      } catch {
-        // Keep the SDK error message when the response is not JSON.
+        if (/429|aguarde.*45 segundos/i.test(message)) {
+          notify('Sua foto foi recebida recentemente. Aguarde 45 segundos antes de tentar novamente.')
+        } else {
+          notify(message)
+        }
+        return
       }
-      notify(message)
-    } else if (data?.ok !== true) {
-      notify(typeof data?.error === 'string' ? data.error : 'Não foi possível atualizar sua foto.')
-    } else {
+      if (data?.ok !== true) {
+        notify(typeof data?.error === 'string' ? data.error : 'Não foi possível atualizar sua foto.')
+        return
+      }
       await loadData()
       notify('Sua foto de perfil foi atualizada!')
+    } catch (uploadError) {
+      console.error('Pilot profile photo upload failed:', uploadError)
+      notify('Não foi possível concluir o envio. Confira sua conexão e tente novamente.')
+    } finally {
+      setPilotPhotoUploading(false)
     }
-    setPilotPhotoUploading(false)
   }
 
   async function savePilotPublicProfile(event: FormEvent<HTMLFormElement>) {
